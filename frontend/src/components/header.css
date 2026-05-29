@@ -1,0 +1,39 @@
+.custom-navbar {
+  border-bottom: 1px solid #ddd;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+.navbar-content {
+  gap: 20px;
+}
+
+.navbar-content .nav-link {
+  color: rgb(19, 17, 17) !important;
+}
+.navbar-content .nav-link:hover {
+  color: rgb(110, 207, 86) !important;
+}.profile-section {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.profile-img {
+  width: 32px;
+  height: 32px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid #0d6efd;
+}
+
+.profile-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #222;
+}
+
+@media (max-width: 768px) {
+  .profile-name {
+    display: none;
+  }
+}

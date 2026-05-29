@@ -1,0 +1,58 @@
+.mainblock {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 30px;
+    background: #f5f7fb;
+}
+
+.boxshadow {
+    width: 100%;
+    max-width: 1700px;   /* increased width */
+    padding: 50px;
+    border-radius: 22px;
+    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.12);
+    background-color: #fff;
+}
+
+/* SLOT BUTTONS */
+.slot-btn {
+    height: 40px;
+    font-size: 17px;
+    font-weight: 600;
+    border-radius: 12px;
+    border: none;
+}
+
+/* AVAILABLE */
+.available {
+    background-color: #0d6efd;
+}
+
+/* SELECTED */
+.selected {
+    background-color: #198754;
+}
+
+/* DISABLED */
+.booked {
+    background-color: #adb5bd;
+    cursor: not-allowed;
+}
+
+/* SELECTED SLOT BOX */
+.selected-slot {
+    padding: 15px;
+    border-radius: 12px;
+    background: #f1f5ff;
+    font-size: 17px;
+}
+
+/* BOOK BUTTON */
+.book-btn {
+    height: 50px;
+    font-size: 18px;
+    font-weight: 600;
+    border-radius: 12px;
+}
