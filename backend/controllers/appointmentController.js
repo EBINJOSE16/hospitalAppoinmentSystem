@@ -249,6 +249,15 @@ exports.deleteAppointment = async (req, res) => {
       });
     }
 
+    // Only the patient who booked it, or an admin, may delete an appointment
+    const isOwner = appointment.user.toString() === req.userId;
+    if (!isOwner && req.userRole !== "admin") {
+      return res.status(403).json({
+        success: false,
+        message: "You can only delete your own appointments",
+      });
+    }
+
     await Appointment.findByIdAndDelete(id);
 
     return res.status(200).json({

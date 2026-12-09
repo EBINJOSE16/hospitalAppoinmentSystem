@@ -4,6 +4,7 @@ node_modules/
 # Secrets: database password, JWT key, seed passwords.
 # Commit config.env.example instead; each machine keeps its own config.env.
 backend/config/config.env
+TEST_ACCOUNTS.md
 .env.local
 *.local
 

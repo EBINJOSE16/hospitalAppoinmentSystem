@@ -62,7 +62,7 @@ const Appointments = () => {
 
       toast.success("Appointment deleted");
     } catch (error) {
-      toast.error("Delete failed");
+      toast.error(error?.response?.data?.message || "Delete failed");
     } finally {
       setShowModal(false);
       setSelectedId(null);
