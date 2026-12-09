@@ -37,6 +37,12 @@ status:{
     type: Boolean,
     default:true,
 },
+  // The one main admin (set by `npm run seed`). Only this admin can approve new
+  // admins and manage other admins, and nobody can deactivate or demote it.
+  isSuperAdmin:{
+    type: Boolean,
+    default: false,
+  },
 },{
   timestamps:true
 })

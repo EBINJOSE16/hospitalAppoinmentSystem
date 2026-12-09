@@ -10,25 +10,37 @@ import {
   Modal,
   Form,
   InputGroup,
+  Badge,
 } from "react-bootstrap";
 import axios from "axios";
 import { toast } from "react-toastify";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   FaUsers,
   FaUserDoctor,
+  FaUserShield,
   FaRegCalendarCheck,
   FaPlus,
   FaPen,
   FaTrashCan,
   FaMagnifyingGlass,
   FaRegClock,
+  FaCheck,
+  FaXmark,
+  FaBell,
+  FaCrown,
 } from "react-icons/fa6";
 import { slots } from "../constants/slots";
 import { Avatar, EmptyState, PageHeader, PageLoader, StatCard } from "../components/ui";
 
 const API = "http://localhost:5000/api";
 const withCookie = { withCredentials: true };
+
+const ROLE_LABEL = { user: "User", doctor: "Doctor", admin: "Admin" };
+
+// tell the header to refresh its approvals badge
+export const announceRequestsChanged = () =>
+  window.dispatchEvent(new Event("role-requests-changed"));
 
 const emptyNewUser = {
   fullname: "",
@@ -38,7 +50,7 @@ const emptyNewUser = {
   doctorId: "",
 };
 
-// Doctor profiles as <option>s, used by the Add User form and the "make doctor" picker
+// Doctor profiles as <option>s
 const DoctorOptions = ({ doctors }) => (
   <>
     <option value="">Select doctor…</option>
@@ -50,7 +62,7 @@ const DoctorOptions = ({ doctors }) => (
   </>
 );
 
-// Active / Inactive switch for a login (users and doctors)
+// Active / Inactive switch for a login
 const StatusSwitch = ({ user, disabled, onToggle }) => {
   const active = user.status !== false;
   return (
@@ -64,6 +76,21 @@ const StatusSwitch = ({ user, disabled, onToggle }) => {
     />
   );
 };
+
+const RolePicker = ({ user, onPick, disabled }) => (
+  <Form.Select
+    size="sm"
+    value={user.role}
+    disabled={disabled}
+    onChange={(e) => onPick(user, e.target.value)}
+    aria-label={`Role of ${user.fullname}`}
+    style={{ minWidth: 120 }}
+  >
+    <option value="user">User</option>
+    <option value="doctor">Doctor</option>
+    <option value="admin">Admin</option>
+  </Form.Select>
+);
 
 const SearchBox = ({ value, onChange, placeholder }) => (
   <InputGroup style={{ maxWidth: 320 }}>
@@ -80,12 +107,21 @@ const SearchBox = ({ value, onChange, placeholder }) => (
 const matches = (q, ...fields) =>
   !q || fields.join(" ").toLowerCase().includes(q.trim().toLowerCase());
 
+const when = (date) =>
+  date ? new Date(date).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "";
+
 const AdminPage = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = searchParams.get("tab") || "users";
+  const setTab = (key) => setSearchParams(key === "users" ? {} : { tab: key }, { replace: true });
 
   const [users, setUsers] = useState([]);
   const [doctors, setDoctors] = useState([]);
   const [appointments, setAppointments] = useState([]);
+  const [requests, setRequests] = useState({ pending: [], recent: [] });
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const [meId, setMeId] = useState(null);
   const [loading, setLoading] = useState(true);
 
   // search boxes, one per tab
@@ -106,21 +142,27 @@ const AdminPage = () => {
   // edit appointment modal
   const [editing, setEditing] = useState(null); // { _id, date, slot, label }
 
-  // "make this user a doctor" modal
-  const [makeDoctor, setMakeDoctor] = useState(null); // { user, doctorId }
+  // role change waiting for confirmation: { user, role, doctorId }
+  const [roleChange, setRoleChange] = useState(null);
+
+  // super admin: edit an admin's account: { _id, fullname, email, password, isSelf }
+  const [editAdmin, setEditAdmin] = useState(null);
 
   // ================= FETCH DATA =================
   const fetchData = async () => {
     try {
-      const [userRes, docRes, appRes] = await Promise.all([
+      const [userRes, docRes, appRes, reqRes] = await Promise.all([
         axios.get(`${API}/user/alluser`, withCookie),
         axios.get(`${API}/doctors`, withCookie),
         axios.get(`${API}/appointments`, withCookie),
+        axios.get(`${API}/user/role-requests`, withCookie),
       ]);
 
       setUsers(userRes.data.users || []);
       setDoctors(docRes.data.doctors || []);
       setAppointments(appRes.data.appointments || []);
+      setRequests({ pending: reqRes.data.pending || [], recent: reqRes.data.recent || [] });
+      setIsSuperAdmin(!!reqRes.data.isSuperAdmin);
     } catch (error) {
       toast.error("Failed to load admin data");
       console.log(error.response?.data || error.message);
@@ -130,41 +172,46 @@ const AdminPage = () => {
   };
 
   useEffect(() => {
+    try {
+      setMeId(JSON.parse(localStorage.getItem("user") || "null")?._id || null);
+    } catch {
+      setMeId(null);
+    }
     fetchData();
   }, []);
 
   const showError = (error, fallback) =>
     toast.error(error.response?.data?.message || fallback);
 
-  // ================= ROLE CHANGE =================
-  // role: "user" | "doctor" | "admin"; doctorId is required for "doctor"
-  const changeRole = async (id, role, doctorId) => {
+  // ================= ROLE CHANGE (always confirmed first) =================
+  const askRoleChange = (u, role) => {
+    if (role === u.role) return;
+    setRoleChange({ user: u, role, doctorId: "" });
+  };
+
+  const confirmRoleChange = async (e) => {
+    e.preventDefault();
+    const { user: u, role, doctorId } = roleChange;
+    setSaving(true);
     try {
-      await axios.put(`${API}/user/change-role/${id}`, { role, doctorId }, withCookie);
-      toast.success("Role updated");
+      const { data, status } = await axios.put(
+        `${API}/user/change-role/${u._id}`,
+        { role, doctorId },
+        withCookie
+      );
+      if (status === 202 || data.pending) {
+        toast.info(data.message);
+      } else {
+        toast.success(`${u.fullname} is now ${ROLE_LABEL[role] === "Admin" ? "an" : "a"} ${ROLE_LABEL[role]}`);
+      }
+      setRoleChange(null);
       fetchData();
-      return true;
+      announceRequestsChanged();
     } catch (error) {
       showError(error, "Role update failed");
-      return false;
+    } finally {
+      setSaving(false);
     }
-  };
-
-  const handleRolePick = (u, role) => {
-    if (role === "doctor") {
-      // a doctor login must be linked to a doctor profile: ask which one
-      setMakeDoctor({ user: u, doctorId: "" });
-    } else {
-      changeRole(u._id, role);
-    }
-  };
-
-  const handleMakeDoctor = async (e) => {
-    e.preventDefault();
-    setSaving(true);
-    const ok = await changeRole(makeDoctor.user._id, "doctor", makeDoctor.doctorId);
-    setSaving(false);
-    if (ok) setMakeDoctor(null);
   };
 
   // the doctor login (role "doctor") linked to a doctor profile, if any
@@ -187,11 +234,16 @@ const AdminPage = () => {
     e.preventDefault();
     setSaving(true);
     try {
-      await axios.post(`${API}/user/admin-create`, newUser, withCookie);
-      toast.success(`${newUser.fullname} added as ${newUser.role}`);
+      const { data } = await axios.post(`${API}/user/admin-create`, newUser, withCookie);
+      if (data.pending) {
+        toast.info(data.message);
+      } else {
+        toast.success(`${newUser.fullname} added as ${ROLE_LABEL[newUser.role]}`);
+      }
       setShowAddUser(false);
       setNewUser(emptyNewUser);
       fetchData();
+      announceRequestsChanged();
     } catch (error) {
       showError(error, "Could not create user");
     } finally {
@@ -201,6 +253,45 @@ const AdminPage = () => {
 
   const setField = (field) => (e) =>
     setNewUser((prev) => ({ ...prev, [field]: e.target.value }));
+
+  // ================= APPROVALS (super admin) =================
+  const decide = async (request, action) => {
+    try {
+      const { data } = await axios.patch(
+        `${API}/user/role-requests/${request._id}`,
+        { action },
+        withCookie
+      );
+      toast.success(data.message);
+      fetchData();
+      announceRequestsChanged();
+    } catch (error) {
+      showError(error, "Could not update the request");
+    }
+  };
+
+  // ================= EDIT ADMIN ACCOUNT (super admin) =================
+  const handleEditAdmin = async (e) => {
+    e.preventDefault();
+    const body = { fullname: editAdmin.fullname, email: editAdmin.email };
+    if (editAdmin.password) body.password = editAdmin.password;
+    setSaving(true);
+    try {
+      const { data } = await axios.put(`${API}/user/admin-account/${editAdmin._id}`, body, withCookie);
+      toast.success(data.message);
+      // keep the header and profile in step when the super admin edits their own account
+      if (editAdmin.isSelf) {
+        const stored = JSON.parse(localStorage.getItem("user") || "{}");
+        localStorage.setItem("user", JSON.stringify({ ...stored, fullname: data.user.fullname, email: data.user.email }));
+      }
+      setEditAdmin(null);
+      fetchData();
+    } catch (error) {
+      showError(error, "Could not update the account");
+    } finally {
+      setSaving(false);
+    }
+  };
 
   // ================= EDIT APPOINTMENT =================
   const handleEditAppointment = async (e) => {
@@ -250,6 +341,7 @@ const AdminPage = () => {
       setSelectedId(null);
       setDeleteType("");
       fetchData();
+      announceRequestsChanged();
     } catch (error) {
       showError(error, "Delete failed");
     }
@@ -259,24 +351,53 @@ const AdminPage = () => {
     return <PageLoader />;
   }
 
-  // Users tab lists plain users only: doctors are in the Doctors tab, admins are not listed
+  // Users tab: plain users only (doctors and admins have their own tabs)
   const plainUsers = users.filter((u) => u.role === "user");
+  const admins = users
+    .filter((u) => u.role === "admin")
+    .sort((a, b) => (b.isSuperAdmin ? 1 : 0) - (a.isSuperAdmin ? 1 : 0));
   const shownUsers = plainUsers.filter((u) => matches(userQuery, u.fullname, u.email));
   const shownDoctors = doctors.filter((d) => matches(doctorQuery, d.name, d.department, doctorLogin(d._id)?.email));
   const shownAppts = appointments.filter((a) =>
     matches(apptQuery, a.user?.fullname, a.doctor?.name, a.doctor?.department, a.date)
   );
-  // profiles that have no login yet, for the "make doctor" picker
+  // profiles that have no login yet
   const freeProfiles = doctors.filter((d) => !doctorLogin(d._id));
+  const pendingFor = (userId) => requests.pending.find((r) => r.user?._id === userId);
+  const pendingCount = requests.pending.length;
 
   const deleteLabel = { user: "user", doctor: "doctor profile", appointment: "appointment" }[deleteType] || deleteType;
+
+  // explanation shown in the role-change confirmation
+  const roleChangeNote = () => {
+    if (!roleChange) return null;
+    const { user: u, role } = roleChange;
+    if (role === "admin") {
+      return isSuperAdmin
+        ? `${u.fullname} will get full admin access to this panel.`
+        : `This sends a request to the super admin. ${u.fullname} stays a ${ROLE_LABEL[u.role]} until it is approved.`;
+    }
+    if (role === "doctor") {
+      return `${u.fullname} will see the chosen doctor profile's appointments in My Schedule.`;
+    }
+    if (u.role === "admin") return `${u.fullname} will lose admin access.`;
+    if (u.role === "doctor") return `${u.fullname} will no longer see My Schedule. The doctor profile stays and can still be booked.`;
+    return null;
+  };
+
+  const approvalsTitle = (
+    <span className="d-inline-flex align-items-center gap-2">
+      Approvals
+      {pendingCount > 0 && <Badge bg="danger" pill>{pendingCount}</Badge>}
+    </span>
+  );
 
   return (
     <>
       <PageHeader
-        eyebrow="Admin"
+        eyebrow={isSuperAdmin ? "Super admin" : "Admin"}
         title="Admin Panel"
-        subtitle="Manage users, doctors and appointments."
+        subtitle="Manage users, doctors, admins and appointments."
       >
         <Button
           variant="outline-primary"
@@ -293,14 +414,36 @@ const AdminPage = () => {
       </PageHeader>
 
       <Container className="pb-5">
+        {/* MAJOR NOTIFICATION for the super admin */}
+        {isSuperAdmin && pendingCount > 0 && tab !== "approvals" && (
+          <div className="approval-alert surface mb-4">
+            <span className="icon-tile"><FaBell size={20} /></span>
+            <div className="flex-grow-1">
+              <strong>
+                {pendingCount} admin request{pendingCount === 1 ? "" : "s"} waiting for your approval
+              </strong>
+              <div className="small text-muted">
+                {requests.pending
+                  .slice(0, 3)
+                  .map((r) => `${r.requestedBy?.fullname || "An admin"} wants to make ${r.user?.fullname || "someone"} an admin`)
+                  .join(" · ")}
+              </div>
+            </div>
+            <Button variant="danger" onClick={() => setTab("approvals")}>
+              Review now
+            </Button>
+          </div>
+        )}
+
         <Row className="g-3 mb-4">
-          <Col sm={4}><StatCard icon={FaUsers} value={plainUsers.length} label="Users" /></Col>
-          <Col sm={4}><StatCard icon={FaUserDoctor} value={doctors.length} label="Doctors" /></Col>
-          <Col sm={4}><StatCard icon={FaRegCalendarCheck} value={appointments.length} label="Appointments" /></Col>
+          <Col sm={6} lg={3}><StatCard icon={FaUsers} value={plainUsers.length} label="Users" /></Col>
+          <Col sm={6} lg={3}><StatCard icon={FaUserDoctor} value={doctors.length} label="Doctors" /></Col>
+          <Col sm={6} lg={3}><StatCard icon={FaUserShield} value={admins.length} label="Admins" /></Col>
+          <Col sm={6} lg={3}><StatCard icon={FaRegCalendarCheck} value={appointments.length} label="Appointments" /></Col>
         </Row>
 
         <div className="surface">
-          <Tabs defaultActiveKey="users" className="px-3 pt-2">
+          <Tabs activeKey={tab} onSelect={(k) => setTab(k)} className="px-3 pt-2">
 
             {/* ================= USERS ================= */}
             <Tab eventKey="users" title={`Users (${plainUsers.length})`}>
@@ -327,6 +470,7 @@ const AdminPage = () => {
                   <tbody>
                     {shownUsers.map((u) => {
                       const active = u.status !== false;
+                      const waiting = pendingFor(u._id);
 
                       return (
                         <tr key={u._id} className={active ? "" : "row-inactive"}>
@@ -339,17 +483,13 @@ const AdminPage = () => {
                               </div>
                             </div>
                           </td>
-                          <td style={{ minWidth: 130 }}>
-                            <Form.Select
-                              size="sm"
-                              value={u.role}
-                              onChange={(e) => handleRolePick(u, e.target.value)}
-                              aria-label={`Role of ${u.fullname}`}
-                            >
-                              <option value="user">User</option>
-                              <option value="doctor">Doctor</option>
-                              <option value="admin">Admin</option>
-                            </Form.Select>
+                          <td>
+                            <RolePicker user={u} onPick={askRoleChange} />
+                            {waiting && (
+                              <div className="small text-warning-emphasis mt-1">
+                                <FaRegClock className="me-1" /> Admin request pending
+                              </div>
+                            )}
                           </td>
                           <td>
                             <StatusSwitch user={u} onToggle={toggleStatus} />
@@ -388,8 +528,8 @@ const AdminPage = () => {
                   <thead>
                     <tr>
                       <th>Doctor</th>
-                      <th>Department</th>
                       <th>Login</th>
+                      <th>Role</th>
                       <th>Status</th>
                       <th className="text-end">Action</th>
                     </tr>
@@ -399,16 +539,19 @@ const AdminPage = () => {
                     {shownDoctors.map((d) => {
                       const login = doctorLogin(d._id);
                       const active = login?.status !== false;
+                      const waiting = login && pendingFor(login._id);
 
                       return (
                         <tr key={d._id} className={login && !active ? "row-inactive" : ""}>
                           <td>
                             <div className="d-flex align-items-center gap-2">
                               <Avatar name={d.name} photo={d.photo} size={36} />
-                              <span className="fw-semibold">Dr. {d.name}</span>
+                              <div>
+                                <div className="fw-semibold">Dr. {d.name}</div>
+                                <div className="small text-muted">{d.department}</div>
+                              </div>
                             </div>
                           </td>
-                          <td><span className="pill pill-muted">{d.department}</span></td>
                           <td>
                             {login ? (
                               <span className="small">{login.email}</span>
@@ -423,6 +566,20 @@ const AdminPage = () => {
                               >
                                 <FaPlus className="me-1" /> Create login
                               </Button>
+                            )}
+                          </td>
+                          <td>
+                            {login ? (
+                              <>
+                                <RolePicker user={login} onPick={askRoleChange} />
+                                {waiting && (
+                                  <div className="small text-warning-emphasis mt-1">
+                                    <FaRegClock className="me-1" /> Admin request pending
+                                  </div>
+                                )}
+                              </>
+                            ) : (
+                              <span className="small text-muted">—</span>
                             )}
                           </td>
                           <td>
@@ -447,6 +604,165 @@ const AdminPage = () => {
                     })}
                   </tbody>
                 </Table>
+              )}
+            </Tab>
+
+            {/* ================= ADMINS ================= */}
+            <Tab eventKey="admins" title={`Admins (${admins.length})`}>
+              <div className="p-3">
+                <small className="text-muted">
+                  {isSuperAdmin
+                    ? "As super admin you can change admins’ email and password, make them inactive, or remove their admin role."
+                    : "Only the super admin can change admin accounts."}
+                </small>
+              </div>
+
+              <Table hover responsive className="table-modern">
+                <thead>
+                  <tr>
+                    <th>Admin</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    {isSuperAdmin && <th className="text-end">Action</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {admins.map((a) => {
+                    const isSelf = a._id === meId;
+                    const active = a.status !== false;
+                    return (
+                      <tr key={a._id} className={active ? "" : "row-inactive"}>
+                        <td>
+                          <div className="d-flex align-items-center gap-2">
+                            <Avatar name={a.fullname} photo={a.profilePhoto} size={36} />
+                            <div className="min-w-0">
+                              <div className="fw-semibold d-flex align-items-center gap-2">
+                                {a.fullname}
+                                {isSelf && <span className="pill pill-muted">You</span>}
+                              </div>
+                              <div className="small text-muted">{a.email}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td>
+                          {a.isSuperAdmin ? (
+                            <span className="pill pill-gold"><FaCrown /> Super admin</span>
+                          ) : (
+                            <span className="pill"><FaUserShield /> Admin</span>
+                          )}
+                        </td>
+                        <td>
+                          <StatusSwitch
+                            user={a}
+                            disabled={!isSuperAdmin || a.isSuperAdmin || isSelf}
+                            onToggle={toggleStatus}
+                          />
+                        </td>
+                        {isSuperAdmin && (
+                          <td className="text-end text-nowrap">
+                            <Button
+                              size="sm"
+                              variant="outline-primary"
+                              className="me-2"
+                              onClick={() =>
+                                setEditAdmin({ _id: a._id, fullname: a.fullname, email: a.email, password: "", isSelf })
+                              }
+                            >
+                              <FaPen className="me-1" size={11} /> Edit
+                            </Button>
+                            {!a.isSuperAdmin && (
+                              <Button
+                                size="sm"
+                                className="btn-soft-danger"
+                                variant=""
+                                onClick={() => askRoleChange(a, "user")}
+                              >
+                                Remove admin
+                              </Button>
+                            )}
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </Table>
+            </Tab>
+
+            {/* ================= APPROVALS ================= */}
+            <Tab eventKey="approvals" title={approvalsTitle}>
+              <div className="p-3">
+                <small className="text-muted">
+                  {isSuperAdmin
+                    ? "When another admin tries to make someone an admin, the request waits here for you."
+                    : "Requests to make someone an admin wait here until the super admin approves them."}
+                </small>
+              </div>
+
+              {pendingCount === 0 ? (
+                <EmptyState icon={FaCheck} title="No requests waiting" text="You're all caught up." />
+              ) : (
+                <div className="px-3 pb-3 d-flex flex-column gap-2">
+                  {requests.pending.map((r) => (
+                    <div key={r._id} className="request-card">
+                      <Avatar name={r.user?.fullname} size={40} />
+                      <div className="flex-grow-1 min-w-0">
+                        <div>
+                          Make <strong>{r.user?.fullname || "Deleted user"}</strong>{" "}
+                          <span className="text-muted">({r.user?.email})</span> an <strong>Admin</strong>
+                        </div>
+                        <div className="small text-muted">
+                          Currently {ROLE_LABEL[r.fromRole] || r.fromRole} · requested by{" "}
+                          {r.requestedBy?.fullname || "an admin"} · {when(r.createdAt)}
+                        </div>
+                      </div>
+                      {isSuperAdmin ? (
+                        <div className="d-flex gap-2">
+                          <Button size="sm" variant="primary" onClick={() => decide(r, "approve")}>
+                            <FaCheck className="me-1" /> Approve
+                          </Button>
+                          <Button size="sm" variant="" className="btn-soft-danger" onClick={() => decide(r, "reject")}>
+                            <FaXmark className="me-1" /> Reject
+                          </Button>
+                        </div>
+                      ) : (
+                        <span className="pill pill-muted"><FaRegClock /> Waiting for super admin</span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {requests.recent.length > 0 && (
+                <>
+                  <h6 className="px-3 pt-3 text-muted">Recent decisions</h6>
+                  <Table responsive className="table-modern">
+                    <thead>
+                      <tr>
+                        <th>Person</th>
+                        <th>Requested by</th>
+                        <th>Decision</th>
+                        <th>When</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {requests.recent.map((r) => (
+                        <tr key={r._id}>
+                          <td>{r.user?.fullname || "Deleted user"}</td>
+                          <td>{r.requestedBy?.fullname || "—"}</td>
+                          <td>
+                            {r.status === "approved" ? (
+                              <span className="pill"><FaCheck /> Approved</span>
+                            ) : (
+                              <span className="pill pill-muted"><FaXmark /> Rejected</span>
+                            )}
+                          </td>
+                          <td className="small text-muted">{when(r.decidedAt)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                </>
               )}
             </Tab>
 
@@ -521,6 +837,119 @@ const AdminPage = () => {
         </div>
       </Container>
 
+      {/* ================= CONFIRM ROLE CHANGE ================= */}
+      <Modal show={!!roleChange} onHide={() => setRoleChange(null)} centered>
+        {roleChange && (
+          <Form onSubmit={confirmRoleChange}>
+            <Modal.Header closeButton>
+              <Modal.Title>
+                {roleChange.role === "admin" && !isSuperAdmin ? "Request admin access?" : "Change role?"}
+              </Modal.Title>
+            </Modal.Header>
+
+            <Modal.Body>
+              <div className="role-change mb-3">
+                <Avatar name={roleChange.user.fullname} photo={roleChange.user.profilePhoto} size={44} />
+                <div>
+                  <div className="fw-semibold">{roleChange.user.fullname}</div>
+                  <div className="small text-muted">
+                    {ROLE_LABEL[roleChange.user.role]} → <strong>{ROLE_LABEL[roleChange.role]}</strong>
+                  </div>
+                </div>
+              </div>
+
+              <p className="text-muted mb-3">{roleChangeNote()}</p>
+
+              {roleChange.role === "doctor" && (
+                <Form.Group controlId="role-doctor-profile">
+                  <Form.Label>Doctor profile</Form.Label>
+                  <Form.Select
+                    required
+                    value={roleChange.doctorId}
+                    onChange={(e) => setRoleChange({ ...roleChange, doctorId: e.target.value })}
+                  >
+                    <DoctorOptions doctors={freeProfiles} />
+                  </Form.Select>
+                  <Form.Text>
+                    {freeProfiles.length === 0
+                      ? "Every doctor profile already has a login. Use “Add Doctor” to create a new profile first."
+                      : "Only profiles without a login are listed."}
+                  </Form.Text>
+                </Form.Group>
+              )}
+            </Modal.Body>
+
+            <Modal.Footer>
+              <Button variant="light" onClick={() => setRoleChange(null)}>
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={saving || (roleChange.role === "doctor" && !roleChange.doctorId)}
+              >
+                {saving
+                  ? "Saving…"
+                  : roleChange.role === "admin" && !isSuperAdmin
+                    ? "Send request"
+                    : "Yes, change role"}
+              </Button>
+            </Modal.Footer>
+          </Form>
+        )}
+      </Modal>
+
+      {/* ================= EDIT ADMIN (super admin) ================= */}
+      <Modal show={!!editAdmin} onHide={() => setEditAdmin(null)} centered>
+        {editAdmin && (
+          <Form onSubmit={handleEditAdmin}>
+            <Modal.Header closeButton>
+              <Modal.Title>Edit admin account</Modal.Title>
+            </Modal.Header>
+            <Modal.Body>
+              <Form.Group className="mb-3" controlId="edit-admin-name">
+                <Form.Label>Full name</Form.Label>
+                <Form.Control
+                  required
+                  minLength={2}
+                  value={editAdmin.fullname}
+                  onChange={(e) => setEditAdmin({ ...editAdmin, fullname: e.target.value })}
+                />
+              </Form.Group>
+              <Form.Group className="mb-3" controlId="edit-admin-email">
+                <Form.Label>Email</Form.Label>
+                <Form.Control
+                  required
+                  type="email"
+                  value={editAdmin.email}
+                  onChange={(e) => setEditAdmin({ ...editAdmin, email: e.target.value })}
+                />
+              </Form.Group>
+              <Form.Group controlId="edit-admin-password">
+                <Form.Label>New password</Form.Label>
+                <Form.Control
+                  type="password"
+                  minLength={6}
+                  autoComplete="new-password"
+                  placeholder="Leave blank to keep the current password"
+                  value={editAdmin.password}
+                  onChange={(e) => setEditAdmin({ ...editAdmin, password: e.target.value })}
+                />
+                <Form.Text>At least 6 characters.</Form.Text>
+              </Form.Group>
+            </Modal.Body>
+            <Modal.Footer>
+              <Button variant="light" onClick={() => setEditAdmin(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" disabled={saving}>
+                {saving ? "Saving…" : "Save changes"}
+              </Button>
+            </Modal.Footer>
+          </Form>
+        )}
+      </Modal>
+
       {/* ================= ADD USER MODAL ================= */}
       <Modal show={showAddUser} onHide={() => setShowAddUser(false)} centered>
         <Form onSubmit={handleAddUser}>
@@ -559,6 +988,11 @@ const AdminPage = () => {
                 <option value="doctor">Doctor</option>
                 <option value="admin">Admin</option>
               </Form.Select>
+              {newUser.role === "admin" && !isSuperAdmin && (
+                <Form.Text className="text-warning-emphasis">
+                  They’ll be added as a User first. The super admin must approve making them an admin.
+                </Form.Text>
+              )}
             </Form.Group>
 
             {newUser.role === "doctor" && (
@@ -583,48 +1017,6 @@ const AdminPage = () => {
             </Button>
           </Modal.Footer>
         </Form>
-      </Modal>
-
-      {/* ================= MAKE DOCTOR MODAL ================= */}
-      <Modal show={!!makeDoctor} onHide={() => setMakeDoctor(null)} centered>
-        {makeDoctor && (
-          <Form onSubmit={handleMakeDoctor}>
-            <Modal.Header closeButton>
-              <Modal.Title>Make {makeDoctor.user.fullname} a doctor</Modal.Title>
-            </Modal.Header>
-
-            <Modal.Body>
-              <p className="text-muted">
-                Pick the doctor profile this login belongs to. They will see that
-                profile's appointments in My Schedule, and move to the Doctors tab.
-              </p>
-              <Form.Group controlId="make-doctor-profile">
-                <Form.Label>Doctor profile</Form.Label>
-                <Form.Select
-                  required
-                  value={makeDoctor.doctorId}
-                  onChange={(e) => setMakeDoctor({ ...makeDoctor, doctorId: e.target.value })}
-                >
-                  <DoctorOptions doctors={freeProfiles} />
-                </Form.Select>
-                <Form.Text>
-                  {freeProfiles.length === 0
-                    ? "Every doctor profile already has a login. Use “Add Doctor” to create a new profile first."
-                    : "Only profiles without a login are listed."}
-                </Form.Text>
-              </Form.Group>
-            </Modal.Body>
-
-            <Modal.Footer>
-              <Button variant="light" onClick={() => setMakeDoctor(null)}>
-                Cancel
-              </Button>
-              <Button type="submit" variant="primary" disabled={saving || !makeDoctor.doctorId}>
-                {saving ? "Saving…" : "Make doctor"}
-              </Button>
-            </Modal.Footer>
-          </Form>
-        )}
       </Modal>
 
       {/* ================= EDIT APPOINTMENT MODAL ================= */}

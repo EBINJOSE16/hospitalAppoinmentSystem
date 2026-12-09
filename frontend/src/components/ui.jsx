@@ -3,8 +3,12 @@ import { Container } from "react-bootstrap";
 
 const SERVER = import.meta.env.VITE_SERVER_URL || "http://localhost:5000";
 
-// Full URL for an uploaded file path such as "/uploads/x.jpg"
-export const fileUrl = (path) => (path ? `${SERVER}${path}` : null);
+// Full URL for an uploaded file path such as "/uploads/x.jpg".
+// Full web addresses (e.g. the sample doctors' Unsplash photos) are used as they are.
+export const fileUrl = (path) => {
+  if (!path) return null;
+  return /^https?:\/\//.test(path) ? path : `${SERVER}${path}`;
+};
 
 export const initials = (name = "") =>
   name

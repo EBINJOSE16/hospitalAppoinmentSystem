@@ -8,6 +8,11 @@ TEST_ACCOUNTS.md
 .env.local
 *.local
 
+# Photos people upload stay on the server, not in the repo.
+# The illustrated doctor portraits (npm run seed:portraits) are kept.
+backend/uploads/*
+!backend/uploads/doctors/
+
 # Build output and logs
 dist/
 *.log

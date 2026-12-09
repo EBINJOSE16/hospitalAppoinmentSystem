@@ -20,7 +20,7 @@ exports.userAuthenticate = async (req, res, next) => {
 
     // Look the user up on every request, so a deleted or deactivated account
     // is locked out straight away and role changes apply without logging in again.
-    const user = await User.findById(decode.userId).select("role status");
+    const user = await User.findById(decode.userId).select("role status isSuperAdmin");
 
     if (!user) {
       return res.status(401).json({
@@ -39,6 +39,7 @@ exports.userAuthenticate = async (req, res, next) => {
 
     req.userId = user._id.toString();
     req.userRole = user.role;
+    req.isSuperAdmin = user.role === "admin" && user.isSuperAdmin === true;
 
     next();
 
@@ -66,6 +67,17 @@ exports.userAuthorize = (...requiredRoles) => {
 
     next();
   };
+};
+
+// Only the super admin (use after userAuthenticate)
+exports.superAdminOnly = (req, res, next) => {
+  if (!req.isSuperAdmin) {
+    return res.status(403).json({
+      success: false,
+      message: "Only the super admin can do this",
+    });
+  }
+  next();
 };
 
 exports.adminAccess = (...roles) => {

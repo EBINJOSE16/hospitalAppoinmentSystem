@@ -1,8 +1,20 @@
 const express = require("express");
 
-const { userRegistration, userLogin, userLogout, getAllusers, updateUserStatus, deleteUser, changeUserRole, adminCreateUser } = require("../controllers/userController");
+const {
+  userRegistration,
+  userLogin,
+  userLogout,
+  getAllusers,
+  updateUserStatus,
+  deleteUser,
+  changeUserRole,
+  adminCreateUser,
+  getRoleRequests,
+  decideRoleRequest,
+  updateAdminAccount,
+} = require("../controllers/userController");
 
-const { userAuthenticate, adminAccess } = require("../middlewares/auth");
+const { userAuthenticate, adminAccess, superAdminOnly } = require("../middlewares/auth");
 
 const upload = require("../middlewares/file-uploads");
 
@@ -41,6 +53,33 @@ router.patch(
   userAuthenticate,
   adminAccess("admin"),
   updateUserStatus
+);
+
+/* ================= ADMIN APPROVALS ================= */
+
+router.get(
+  "/role-requests",
+  userAuthenticate,
+  adminAccess("admin"),
+  getRoleRequests
+);
+
+router.patch(
+  "/role-requests/:id",
+  userAuthenticate,
+  adminAccess("admin"),
+  superAdminOnly,
+  decideRoleRequest
+);
+
+/* ================= SUPER ADMIN: MANAGE ADMINS ================= */
+
+router.put(
+  "/admin-account/:id",
+  userAuthenticate,
+  adminAccess("admin"),
+  superAdminOnly,
+  updateAdminAccount
 );
 
 router.delete(

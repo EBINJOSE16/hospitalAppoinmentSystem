@@ -24,10 +24,13 @@ async function createAdmin() {
   await databaseConnection();
 
   // 2. Check whether any admin already exists
-  const admins = await User.find({ role: "admin" }).select("fullname email");
+  const admins = await User.find({ role: "admin" }).select("fullname email isSuperAdmin");
   if (admins.length > 0) {
     console.log(`Admin already exists (${admins.length}) - nothing created:`);
-    admins.forEach((a) => console.log(`  - ${a.fullname} <${a.email}>`));
+    admins.forEach((a) =>
+      console.log(`  - ${a.fullname} <${a.email}>${a.isSuperAdmin ? " (super admin)" : ""}`)
+    );
+    await ensureSuperAdmin();
     return;
   }
 
@@ -35,19 +38,38 @@ async function createAdmin() {
   const existing = await User.findOne({ email: ADMIN_EMAIL });
   if (existing) {
     existing.role = "admin";
+    existing.isSuperAdmin = true;
     await existing.save();
-    console.log(`Promoted existing user <${ADMIN_EMAIL}> to admin (password unchanged).`);
+    console.log(`Promoted existing user <${ADMIN_EMAIL}> to super admin (password unchanged).`);
     return;
   }
 
-  // 4. Otherwise create a new admin (password is hashed by the User model's pre-save hook)
+  // 4. Otherwise create a new super admin (password is hashed by the User model's pre-save hook)
   await User.create({
     fullname: ADMIN_NAME || "Admin",
     email: ADMIN_EMAIL,
     password: ADMIN_PASSWORD,
     role: "admin",
+    isSuperAdmin: true,
   });
-  console.log(`Admin created: <${ADMIN_EMAIL}>`);
+  console.log(`Super admin created: <${ADMIN_EMAIL}>`);
+}
+
+// Make the ADMIN_EMAIL admin the super admin, if there is no super admin yet
+async function ensureSuperAdmin() {
+  const current = await User.findOne({ isSuperAdmin: true, role: "admin" }).select("email");
+  if (current) {
+    console.log(`Super admin: <${current.email}>`);
+    return;
+  }
+  const admin = await User.findOne({ email: ADMIN_EMAIL, role: "admin" });
+  if (!admin) {
+    console.log(`No admin with ADMIN_EMAIL <${ADMIN_EMAIL}> found, so no super admin was set.`);
+    return;
+  }
+  admin.isSuperAdmin = true;
+  await admin.save();
+  console.log(`Super admin set: <${ADMIN_EMAIL}>`);
 }
 
 createAdmin()

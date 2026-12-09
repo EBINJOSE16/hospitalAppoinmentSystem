@@ -1,7 +1,8 @@
+import { useEffect, useState } from "react";
 import { Button, Container, Nav, Navbar } from "react-bootstrap";
 
 import "./header.css";
-import { FaHospital } from "react-icons/fa6";
+import { FaHospital, FaBell } from "react-icons/fa6";
 import { FiLogOut } from "react-icons/fi";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
@@ -20,6 +21,32 @@ const Header = () => {
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
+
+  // super admin only: number of "make admin" requests waiting for approval
+  const [approvals, setApprovals] = useState({ isSuperAdmin: false, count: 0 });
+
+  useEffect(() => {
+    if (!isAuthenticated || role !== "admin") {
+      setApprovals({ isSuperAdmin: false, count: 0 });
+      return;
+    }
+
+    const load = () =>
+      instance
+        .get("/user/role-requests")
+        .then(({ data }) =>
+          setApprovals({ isSuperAdmin: !!data.isSuperAdmin, count: data.pending?.length || 0 })
+        )
+        .catch(() => {});
+
+    load();
+    const timer = setInterval(load, 30000); // check every 30 seconds
+    window.addEventListener("role-requests-changed", load);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("role-requests-changed", load);
+    };
+  }, [isAuthenticated, role]);
 
   const handleLogout = async () => {
     // clear the login cookie on the server too, so the next login starts clean
@@ -104,6 +131,18 @@ const Header = () => {
               <Button as={Link} to="/book" variant="primary">
                 Book Appointment
               </Button>
+            )}
+
+            {approvals.isSuperAdmin && (
+              <Link
+                to="/admin?tab=approvals"
+                className={`bell-btn ${approvals.count ? "has-alerts" : ""}`}
+                title={approvals.count ? `${approvals.count} admin request(s) need your approval` : "No requests waiting"}
+                aria-label={`${approvals.count} approvals waiting`}
+              >
+                <FaBell size={17} />
+                {approvals.count > 0 && <span className="bell-count">{approvals.count}</span>}
+              </Link>
             )}
 
             {isAuthenticated ? (
