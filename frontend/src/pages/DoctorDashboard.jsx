@@ -15,7 +15,7 @@ const AppointmentTable = ({ items, emptyText }) =>
         <tr>
           <th>Date</th>
           <th>Slot</th>
-          <th>Patient</th>
+          <th>User</th>
           <th>Email</th>
         </tr>
       </thead>

@@ -39,6 +39,21 @@ const DoctorOptions = ({ doctors }) => (
   </>
 );
 
+// Active / Inactive switch for a login (users, admins and doctors)
+const StatusSwitch = ({ user, disabled, onToggle }) => {
+  const active = user.status !== false;
+  return (
+    <Form.Check
+      type="switch"
+      id={`status-${user._id}`}
+      label={active ? "Active" : "Inactive"}
+      checked={active}
+      disabled={disabled}
+      onChange={() => onToggle(user)}
+    />
+  );
+};
+
 const AdminPage = () => {
   const navigate = useNavigate();
   const { user: me } = useSelector((state) => state.user || {});
@@ -100,7 +115,9 @@ const AdminPage = () => {
     }
   };
 
-  const doctorName = (id) => doctors.find((d) => d._id === id)?.name;
+  // the doctor login (role "doctor") linked to a doctor profile, if any
+  const doctorLogin = (doctorId) =>
+    users.find((u) => u.role === "doctor" && u.doctorProfile === doctorId);
 
   // ================= ACTIVE / INACTIVE =================
   const toggleStatus = async (u) => {
@@ -203,7 +220,13 @@ const AdminPage = () => {
         {/* ================= USERS ================= */}
         <Tab eventKey="users" title="Users">
           <div className="d-flex justify-content-end mb-3">
-            <Button variant="primary" onClick={() => setShowAddUser(true)}>
+            <Button
+              variant="primary"
+              onClick={() => {
+                setNewUser(emptyNewUser);
+                setShowAddUser(true);
+              }}
+            >
               + Add User
             </Button>
           </div>
@@ -214,14 +237,14 @@ const AdminPage = () => {
                 <th>Name</th>
                 <th>Email</th>
                 <th>Role</th>
-                <th>Linked doctor profile</th>
                 <th>Status</th>
                 <th>Action</th>
               </tr>
             </thead>
 
             <tbody>
-              {users.map((u) => {
+              {/* doctor logins are managed in the Doctors tab */}
+              {users.filter((u) => u.role !== "doctor").map((u) => {
                 const isMe = u._id === me?._id;
                 const active = u.status !== false;
 
@@ -236,50 +259,14 @@ const AdminPage = () => {
                         size="sm"
                         value={u.role}
                         disabled={isMe}
-                        onChange={(e) => {
-                          const role = e.target.value;
-                          // doctor needs a profile first; picked in the next column
-                          if (role === "doctor") {
-                            setUsers((prev) =>
-                              prev.map((x) => (x._id === u._id ? { ...x, role } : x))
-                            );
-                          } else {
-                            changeRole(u._id, role);
-                          }
-                        }}
+                        onChange={(e) => changeRole(u._id, e.target.value)}
                       >
-                        <option value="user">Patient (user)</option>
-                        <option value="doctor">Doctor</option>
+                        <option value="user">User</option>
                         <option value="admin">Admin</option>
                       </Form.Select>
                     </td>
                     <td>
-                      {u.role === "doctor" ? (
-                        <Form.Select
-                          size="sm"
-                          value={u.doctorProfile || ""}
-                          onChange={(e) =>
-                            e.target.value && changeRole(u._id, "doctor", e.target.value)
-                          }
-                        >
-                          <DoctorOptions doctors={doctors} />
-                        </Form.Select>
-                      ) : (
-                        <span className="text-muted">—</span>
-                      )}
-                      {u.role === "doctor" && u.doctorProfile && !doctorName(u.doctorProfile) && (
-                        <small className="text-danger">Linked profile was deleted</small>
-                      )}
-                    </td>
-                    <td>
-                      <Form.Check
-                        type="switch"
-                        id={`status-${u._id}`}
-                        label={active ? "Active" : "Inactive"}
-                        checked={active}
-                        disabled={isMe}
-                        onChange={() => toggleStatus(u)}
-                      />
+                      <StatusSwitch user={u} disabled={isMe} onToggle={toggleStatus} />
                     </td>
                     <td>
                       <Button
@@ -314,28 +301,61 @@ const AdminPage = () => {
               <tr>
                 <th>Name</th>
                 <th>Department</th>
+                <th>Login email</th>
+                <th>Status</th>
                 <th>Action</th>
               </tr>
             </thead>
 
             <tbody>
-              {doctors.map((d) => (
-                <tr key={d._id}>
-                  <td>Dr. {d.name}</td>
-                  <td>{d.department}</td>
-                  <td>
-                    <Button
-                      size="sm"
-                      variant="danger"
-                      onClick={() => openModal("doctor", d._id)}
-                    >
-                      Delete
-                    </Button>
-                  </td>
-                </tr>
-              ))}
+              {doctors.map((d) => {
+                const login = doctorLogin(d._id);
+                const active = login?.status !== false;
+
+                return (
+                  <tr key={d._id} className={login && !active ? "table-secondary" : ""}>
+                    <td>Dr. {d.name}</td>
+                    <td>{d.department}</td>
+                    <td>
+                      {login ? (
+                        login.email
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="outline-primary"
+                          onClick={() => {
+                            setNewUser({ ...emptyNewUser, fullname: d.name, role: "doctor", doctorId: d._id });
+                            setShowAddUser(true);
+                          }}
+                        >
+                          + Create login
+                        </Button>
+                      )}
+                    </td>
+                    <td>
+                      {login ? (
+                        <StatusSwitch user={login} onToggle={toggleStatus} />
+                      ) : (
+                        <span className="text-muted">No login</span>
+                      )}
+                    </td>
+                    <td>
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        onClick={() => openModal("doctor", d._id)}
+                      >
+                        Delete
+                      </Button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </Table>
+          <small className="text-muted">
+            An inactive doctor cannot log in to My Schedule. Users can still see and book the doctor.
+          </small>
         </Tab>
 
         {/* ================= APPOINTMENTS ================= */}
@@ -370,7 +390,7 @@ const AdminPage = () => {
                           _id: a._id,
                           date: a.date,
                           slot: a.slot,
-                          label: `${a.user?.fullname || "Patient"} with Dr. ${a.doctor?.name || "?"}`,
+                          label: `${a.user?.fullname || "User"} with Dr. ${a.doctor?.name || "?"}`,
                         })
                       }
                     >
@@ -426,7 +446,7 @@ const AdminPage = () => {
             <Form.Group className="mb-3">
               <Form.Label>Role</Form.Label>
               <Form.Select value={newUser.role} onChange={setField("role")}>
-                <option value="user">Patient (user)</option>
+                <option value="user">User</option>
                 <option value="doctor">Doctor</option>
                 <option value="admin">Admin</option>
               </Form.Select>
