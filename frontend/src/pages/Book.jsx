@@ -10,6 +10,7 @@ import "react-toastify/dist/ReactToastify.css";
 import { useDispatch, useSelector } from "react-redux";
 import { addAppointment } from "../Redux/doctorslice";
 import instance from "../components/axious";
+import { slots } from "../constants/slots";
 
 const Book = () => {
 
@@ -25,13 +26,7 @@ const Book = () => {
 
   const dispatch = useDispatch();
 
-  // AVAILABLE SLOTS
-  const slots = [
-    "09:00 AM - 10:00 AM",
-    "10:00 AM - 11:00 AM",
-    "01:00 PM - 02:00 PM",
-    "02:00 PM - 03:00 PM",
-  ];
+  // AVAILABLE SLOTS: see constants/slots.js
 
   // CHECK PAST SLOT
   const isPastTimeSlot = (slotTime) => {

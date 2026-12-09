@@ -61,6 +61,7 @@ const RegisterDoctor = () => {
           headers: {
             "Content-Type": "multipart/form-data",
           },
+          withCredentials: true, // admin-only endpoint needs the login cookie
         }
       );
 

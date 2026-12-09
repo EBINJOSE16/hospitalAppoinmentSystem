@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Secrets: database password, JWT key, seed passwords.
+# Commit config.env.example instead; each machine keeps its own config.env.
+backend/config/config.env
+.env.local
+*.local
+
+# Build output and logs
+dist/
+*.log
+npm-debug.log*
+
+# Editor / OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

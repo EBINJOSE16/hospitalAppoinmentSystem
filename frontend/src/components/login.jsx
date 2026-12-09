@@ -5,10 +5,11 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { userLogin } from "../redux/userslice";
 import instance from "../components/axious";
+import { homePathFor } from "./RoleRoute";
 const login = () => {
     const dispatch = useDispatch();
     const navigate = useNavigate()
-   const { isAuthenticated } = useSelector((state) => state.user);
+   const { isAuthenticated, user } = useSelector((state) => state.user);
 
     const [validated, setValidated] = useState(false);
     const [logindata, setlogindata] = useState({
@@ -29,6 +30,13 @@ const login = () => {
     useEffect(() => {
         if (emailref.current) {
             emailref.current.focus();
+        }
+
+        // e.g. "Your account is inactive" after the admin deactivated this account
+        const message = sessionStorage.getItem("loginMessage");
+        if (message) {
+            sessionStorage.removeItem("loginMessage");
+            toast.error(message, { toastId: "login-message" });
         }
 
     }, [])
@@ -53,7 +61,7 @@ const login = () => {
 
             dispatch(userLogin(data?.user));
             toast.success(data?.message);
-            navigate("/");
+            navigate(homePathFor(data?.user?.role));
         } catch (error) {
             toast.error(error?.response?.data?.message || error.message);
         }
@@ -80,7 +88,7 @@ const login = () => {
         <h3 className="text-center mb-4">Login</h3>
 
         {isAuthenticated ? (
-          <Navigate to="/" />
+          <Navigate to={homePathFor(user?.role)} replace />
         ) : (
           <>
             <Form noValidate validated={validated} onSubmit={handlesubmit}>
@@ -88,7 +96,7 @@ const login = () => {
               <Form.Group className="mb-3">
                 <Form.Label>Email address</Form.Label>
                 <Form.Control
-                  onKeyUp={handlekeyup}
+                  onChange={handlekeyup}
                   name="email"
                   type="email"
                   placeholder="name@example.com"
@@ -103,7 +111,7 @@ const login = () => {
               <Form.Group className="mb-3">
                 <Form.Label>Password</Form.Label>
                 <Form.Control
-                  onKeyUp={handlekeyup}
+                  onChange={handlekeyup}
                   name="password"
                   type="password"
                   placeholder="xxxxxxxx"

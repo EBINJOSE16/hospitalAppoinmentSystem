@@ -15,6 +15,8 @@ const router = express.Router();
 
 router.post(
   "/register",
+  userAuthenticate,
+  adminAccess("admin"),
   upload.single("photo"),
   registerDoctor
 );

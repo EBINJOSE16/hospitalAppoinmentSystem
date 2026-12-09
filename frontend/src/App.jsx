@@ -23,6 +23,8 @@ import DoctorDetails from "./pages/DoctorDetails";
 import AdminRoute from "./components/AdminRoute";
 import AdminPage from "./admin/AdminPage";
 import Appointments from "./pages/myAppoinment";
+import RoleRoute from "./components/RoleRoute";
+import DoctorDashboard from "./pages/DoctorDashboard";
 
 function App() {
 
@@ -41,22 +43,22 @@ function App() {
 
         <Route path="/register" element={<Register />} />
 
-        {/* PROTECTED BOOK ROUTES */}
+        {/* PATIENT-ONLY BOOK ROUTES */}
         <Route
           path="/book"
           element={
-            <ProtectedRoute>
+            <RoleRoute roles={["user"]}>
               <Book />
-            </ProtectedRoute>
+            </RoleRoute>
           }
         />
 
         <Route
           path="/book/:id"
           element={
-            <ProtectedRoute>
+            <RoleRoute roles={["user"]}>
               <Book />
-            </ProtectedRoute>
+            </RoleRoute>
           }
         />
 
@@ -75,7 +77,11 @@ function App() {
 
         <Route
           path="/register-doctor"
-          element={<RegisterDoctor />}
+          element={
+            <AdminRoute>
+              <RegisterDoctor />
+            </AdminRoute>
+          }
         />
 
         <Route
@@ -102,12 +108,22 @@ function App() {
     </AdminRoute>
   }
 />
- <Route
+        <Route
           path="/appointments"
           element={
-            <ProtectedRoute>
+            <RoleRoute roles={["user"]}>
               <Appointments />
-            </ProtectedRoute>
+            </RoleRoute>
+          }
+        />
+
+        {/* DOCTOR-ONLY */}
+        <Route
+          path="/doctor-dashboard"
+          element={
+            <RoleRoute roles={["doctor"]}>
+              <DoctorDashboard />
+            </RoleRoute>
           }
         />
       </Routes>

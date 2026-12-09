@@ -1,11 +1,10 @@
 const jwt = require("jsonwebtoken");
+const User = require("../models/User");
 
-exports.userAuthenticate = (req, res, next) => {
+exports.userAuthenticate = async (req, res, next) => {
   try {
 
     const { token } = req.cookies;
-
-    console.log("token------->", token);
 
     if (!token) {
       return res.status(401).json({
@@ -19,12 +18,27 @@ exports.userAuthenticate = (req, res, next) => {
       process.env.JWT_SECRET_KEY
     );
 
-    console.log("decode-------->", decode);
+    // Look the user up on every request, so a deleted or deactivated account
+    // is locked out straight away and role changes apply without logging in again.
+    const user = await User.findById(decode.userId).select("role status");
 
-    req.userId = decode.userId;
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: "Account no longer exists",
+      });
+    }
 
-  
-    req.userRole = decode.role;
+    if (user.status === false) {
+      return res.status(403).json({
+        success: false,
+        code: "ACCOUNT_INACTIVE",
+        message: "Your account is inactive. Please contact the admin.",
+      });
+    }
+
+    req.userId = user._id.toString();
+    req.userRole = user.role;
 
     next();
 

@@ -24,10 +24,16 @@ const userSchema = new mongoose.Schema({
   },
    role:{
     type: String,
-    enum: ['admin', 'seller', 'user'],
+    enum: ['admin', 'doctor', 'user'],
     default: 'user',
-   
-},status:{
+
+},
+  // For role "doctor": the doctor profile this login belongs to
+  doctorProfile:{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Doctor',
+  },
+status:{
     type: Boolean,
     default:true,
 },

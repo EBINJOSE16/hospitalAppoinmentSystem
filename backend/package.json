@@ -4,7 +4,9 @@
   "main": "server.js",
   "scripts": {
     "dev": "nodemon server",
-    "start": "node server"
+    "start": "node server",
+    "seed": "node seed/createAdmin.js",
+    "seed:sample": "node seed/sampleData.js"
   },
   "author": "",
   "license": "ISC",

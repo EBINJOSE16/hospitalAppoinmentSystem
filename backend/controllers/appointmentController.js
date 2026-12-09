@@ -1,4 +1,5 @@
 const Appointment = require("../models/Appointment");
+const User = require("../models/User");
 
 
 // ADD APPOINTMENT
@@ -116,6 +117,38 @@ exports.getAppointmentsByDoctor = async (req, res) => {
 
   }
 };
+// GET APPOINTMENTS FOR THE LOGGED-IN DOCTOR
+exports.getMyDoctorAppointments = async (req, res) => {
+  try {
+    const user = await User.findById(req.userId);
+
+    if (!user?.doctorProfile) {
+      return res.status(400).json({
+        success: false,
+        message: "Your account is not linked to a doctor profile",
+      });
+    }
+
+    const appointments = await Appointment.find({
+      doctor: user.doctorProfile,
+    })
+      .populate("user", "fullname email")
+      .populate("doctor", "name department")
+      .sort({ date: 1, slot: 1 });
+
+    res.status(200).json({
+      success: true,
+      appointments,
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
 exports.getBookedSlots = async (req, res) => {
   try {
 
@@ -144,6 +177,65 @@ exports.getBookedSlots = async (req, res) => {
 
   }
 };
+// ADMIN: CHANGE AN APPOINTMENT'S DATE / SLOT
+exports.updateAppointment = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { date, slot } = req.body;
+
+    if (!date || !slot) {
+      return res.status(400).json({
+        success: false,
+        message: "Date and slot are required",
+      });
+    }
+
+    const appointment = await Appointment.findById(id);
+
+    if (!appointment) {
+      return res.status(404).json({
+        success: false,
+        message: "Appointment not found",
+      });
+    }
+
+    // Same doctor can't have two appointments in one slot
+    const clash = await Appointment.findOne({
+      _id: { $ne: id },
+      doctor: appointment.doctor,
+      date,
+      slot,
+    });
+
+    if (clash) {
+      return res.status(400).json({
+        success: false,
+        message: "This doctor already has an appointment in that slot",
+      });
+    }
+
+    appointment.date = date;
+    appointment.slot = slot;
+    await appointment.save();
+
+    const updated = await Appointment.findById(id)
+      .populate("user", "fullname email")
+      .populate("doctor", "name department");
+
+    res.status(200).json({
+      success: true,
+      message: "Appointment updated",
+      appointment: updated,
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
 exports.deleteAppointment = async (req, res) => {
   try {
     const { id } = req.params;

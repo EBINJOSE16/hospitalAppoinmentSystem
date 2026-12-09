@@ -12,16 +12,21 @@ import { FaCalendarCheck } from "react-icons/fa"; // ✅ NEW ICON
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import { userLogout } from "../redux/userslice";
+import instance from "./axious";
 
 const Header = () => {
   const { isAuthenticated, user } = useSelector(
     (state) => state.user || {}
   );
 
+  const role = user?.role;
+
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    // clear the login cookie on the server too, so the next login starts clean
+    await instance.post("/user/logout").catch(() => {});
     dispatch(userLogout());
     navigate("/login");
   };
@@ -69,14 +74,30 @@ const Header = () => {
               Contact
             </Nav.Link>
 
-            {/* ✅ MY APPOINTMENTS */}
-         
+            {/* ✅ PATIENT: MY APPOINTMENTS */}
+            {isAuthenticated && role === "user" && (
+              <Nav.Link as={NavLink} to="/appointments">
+                My Appointments
+              </Nav.Link>
+            )}
+
+            {/* ✅ DOCTOR: DASHBOARD */}
+            {isAuthenticated && role === "doctor" && (
+              <Nav.Link as={NavLink} to="/doctor-dashboard">
+                My Schedule
+              </Nav.Link>
+            )}
 
             {/* ✅ ADMIN PANEL (ONLY ADMIN) */}
-            {isAuthenticated && user?.role === "admin" && (
-              <Nav.Link as={NavLink} to="/admin">
-                Admin Panel
-              </Nav.Link>
+            {isAuthenticated && role === "admin" && (
+              <>
+                <Nav.Link as={NavLink} to="/admin">
+                  Admin Panel
+                </Nav.Link>
+                <Nav.Link as={NavLink} to="/register-doctor">
+                  Add Doctor
+                </Nav.Link>
+              </>
             )}
 
             {isAuthenticated ? (
@@ -123,12 +144,14 @@ const Header = () => {
             </div>
           )}
 
-          {/* BOOK BUTTON */}
-          <Link to="/book">
-            <Button variant="primary">
-              Book Appointment
-            </Button>
-          </Link>
+          {/* BOOK BUTTON (patients and visitors only) */}
+          {(!isAuthenticated || role === "user") && (
+            <Link to="/book">
+              <Button variant="primary">
+                Book Appointment
+              </Button>
+            </Link>
+          )}
        
 
         </div>

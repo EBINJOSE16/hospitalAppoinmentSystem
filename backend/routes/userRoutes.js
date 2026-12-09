@@ -1,6 +1,6 @@
 const express = require("express");
 
-const { userRegistration, userLogin, userLogout, getAllusers, updateUserStatus, deleteUser, changeUserRole } = require("../controllers/userController");
+const { userRegistration, userLogin, userLogout, getAllusers, updateUserStatus, deleteUser, changeUserRole, adminCreateUser } = require("../controllers/userController");
 
 const { userAuthenticate, adminAccess } = require("../middlewares/auth");
 
@@ -21,6 +21,13 @@ router.post("/login", userLogin);
 router.post("/logout", userLogout);
 
 /* ================= ADMIN ONLY ================= */
+
+router.post(
+  "/admin-create",
+  userAuthenticate,
+  adminAccess("admin"),
+  adminCreateUser
+);
 
 router.get(
   "/alluser",

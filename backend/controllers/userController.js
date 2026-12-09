@@ -1,4 +1,5 @@
 const User = require("../models/User");
+const Doctor = require("../models/Doctor");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const fs = require("fs");
@@ -74,6 +75,15 @@ exports.userLogin = async (req, res) => {
       });
     }
 
+    // Accounts marked inactive by the admin cannot log in
+    if (user.status === false) {
+      return res.status(403).json({
+        success: false,
+        code: "ACCOUNT_INACTIVE",
+        message: "Your account is inactive. Please contact the admin.",
+      });
+    }
+
     const token = jwt.sign(
       { userId: user._id, role: user.role },
       process.env.JWT_SECRET_KEY,
@@ -108,7 +118,7 @@ exports.userLogin = async (req, res) => {
 // GET ALL USERS
 exports.getAllusers = async (req, res) => {
   try {
-    const users = await User.find();
+    const users = await User.find().select("-password");
 
     res.status(200).json({
       success: true,
@@ -157,6 +167,13 @@ exports.updateUserStatus = async (req, res) => {
   try {
     const { userId } = req.params;
 
+    if (userId === req.userId) {
+      return res.status(400).json({
+        success: false,
+        message: "You cannot deactivate your own account",
+      });
+    }
+
     const user = await User.findById(userId);
 
     if (!user) {
@@ -187,7 +204,7 @@ exports.updateUserStatus = async (req, res) => {
 exports.changeUserRole = async (req, res) => {
   try {
     const { userId } = req.params;
-    const { role } = req.body;
+    const { role, doctorId } = req.body;
 
     const allowedRoles = ["user", "doctor", "admin"];
 
@@ -207,6 +224,20 @@ exports.changeUserRole = async (req, res) => {
       });
     }
 
+    // A doctor login must be linked to a doctor profile
+    if (role === "doctor") {
+      const doctor = doctorId ? await Doctor.findById(doctorId) : null;
+      if (!doctor) {
+        return res.status(400).json({
+          success: false,
+          message: "Select which doctor profile this user belongs to",
+        });
+      }
+      user.doctorProfile = doctor._id;
+    } else {
+      user.doctorProfile = undefined;
+    }
+
     user.role = role;
     await user.save();
 
@@ -223,6 +254,61 @@ exports.changeUserRole = async (req, res) => {
     });
   }
 };
+// ADMIN: CREATE A USER WITH ANY ROLE
+exports.adminCreateUser = async (req, res) => {
+  try {
+    const { fullname, email, password, role = "user", doctorId } = req.body;
+
+    if (!fullname || !email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "Name, email and password are required",
+      });
+    }
+
+    if (!["user", "doctor", "admin"].includes(role)) {
+      return res.status(400).json({ success: false, message: "Invalid role" });
+    }
+
+    if (await User.findOne({ email })) {
+      return res.status(400).json({
+        success: false,
+        message: "A user with this email already exists",
+      });
+    }
+
+    let doctorProfile;
+    if (role === "doctor") {
+      const doctor = doctorId ? await Doctor.findById(doctorId) : null;
+      if (!doctor) {
+        return res.status(400).json({
+          success: false,
+          message: "Select which doctor profile this login belongs to",
+        });
+      }
+      doctorProfile = doctor._id;
+    }
+
+    // password is hashed by the User model
+    const user = await User.create({ fullname, email, password, role, doctorProfile });
+
+    const userObject = user.toObject();
+    delete userObject.password;
+
+    res.status(201).json({
+      success: true,
+      message: "User created",
+      user: userObject,
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
 // LOGOUT
 exports.userLogout = async (req, res) => {
   try {
