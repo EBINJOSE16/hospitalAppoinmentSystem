@@ -1,5 +1,8 @@
 import React, { useState, useRef } from "react";
-import { Container, Card, Form, Button } from "react-bootstrap";
+import { Container, Form, Button, Row, Col } from "react-bootstrap";
+import { Link } from "react-router-dom";
+import { FaArrowLeft } from "react-icons/fa6";
+import { PageHeader } from "../components/ui";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { departments } from "../constants/departments";
@@ -99,112 +102,131 @@ const RegisterDoctor = () => {
     }
   };
 
+
   return (
+    <>
+      <Container className="pt-4">
+        <Link to="/admin" className="back-link">
+          <FaArrowLeft size={12} /> Back to Admin Panel
+        </Link>
+      </Container>
+      <PageHeader
+        eyebrow="Admin"
+        title="Add a doctor"
+        subtitle="Create a doctor profile. Users can book this doctor once it's saved."
+      />
 
-    <Container className="d-flex justify-content-center mt-5">
+      <Container className="pb-5">
+        <div className="surface p-4 p-md-5 mx-auto" style={{ maxWidth: 760 }}>
+          <Form onSubmit={handleSubmit}>
+            <Row className="g-3">
+              {/* Name */}
+              <Col md={6}>
+                <Form.Group controlId="doc-name">
+                  <Form.Label>Doctor name</Form.Label>
+                  <Form.Control
+                    type="text"
+                    name="name"
+                    value={formData.name}
+                    onChange={handleChange}
+                    placeholder="e.g. Anjali Thomas (without â€œDr.â€)"
+                    required
+                  />
+                </Form.Group>
+              </Col>
 
-      <Card className="p-4 shadow" style={{ width: "420px" }}>
+              {/* Department */}
+              <Col md={6}>
+                <Form.Group controlId="doc-dept">
+                  <Form.Label>Department</Form.Label>
+                  <Form.Select
+                    name="department"
+                    value={formData.department}
+                    onChange={handleChange}
+                    required
+                  >
+                    <option value="">Select department</option>
+                    {departments.map((dep, index) => (
+                      <option key={index} value={dep.name}>
+                        {dep.name}
+                      </option>
+                    ))}
+                  </Form.Select>
+                </Form.Group>
+              </Col>
 
-        <h4 className="text-center mb-3">
-          Register Doctor
-        </h4>
+              {/* Qualification */}
+              <Col md={6}>
+                <Form.Group controlId="doc-qual">
+                  <Form.Label>Qualification</Form.Label>
+                  <Form.Control
+                    type="text"
+                    name="qualification"
+                    value={formData.qualification}
+                    onChange={handleChange}
+                    placeholder="e.g. MBBS, MD, BDS"
+                    required
+                  />
+                </Form.Group>
+              </Col>
 
-        <Form onSubmit={handleSubmit}>
+              {/* Experience */}
+              <Col md={6}>
+                <Form.Group controlId="doc-exp">
+                  <Form.Label>Experience</Form.Label>
+                  <Form.Control
+                    type="text"
+                    name="experience"
+                    value={formData.experience}
+                    onChange={handleChange}
+                    placeholder="e.g. 5 Years, 10+ Years"
+                    required
+                  />
+                </Form.Group>
+              </Col>
 
-          {/* Name */}
-          <Form.Group className="mb-3">
-            <Form.Label>Doctor Name</Form.Label>
-            <Form.Control
-              type="text"
-              name="name"
-              value={formData.name}
-              onChange={handleChange}
-              required
-            />
-          </Form.Group>
+              {/* Fees */}
+              <Col md={6}>
+                <Form.Group controlId="doc-fees">
+                  <Form.Label>Consultation fee (â‚¹)</Form.Label>
+                  <Form.Control
+                    type="number"
+                    name="fees"
+                    value={formData.fees}
+                    onChange={handleChange}
+                    placeholder="e.g. 300, 500"
+                    required
+                  />
+                </Form.Group>
+              </Col>
 
-          {/* Department */}
-          <Form.Group className="mb-3">
-            <Form.Label>Department</Form.Label>
-            <Form.Select
-              name="department"
-              value={formData.department}
-              onChange={handleChange}
-              required
-            >
-              <option value="">Select Department</option>
-              {departments.map((dep, index) => (
-                <option key={index} value={dep.name}>
-                  {dep.name}
-                </option>
-              ))}
-            </Form.Select>
-          </Form.Group>
+              {/* Photo */}
+              <Col md={6}>
+                <Form.Group controlId="doc-photo">
+                  <Form.Label>Doctor photo</Form.Label>
+                  <Form.Control
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileChange}
+                    ref={fileInputRef}
+                    required
+                  />
+                </Form.Group>
+              </Col>
+            </Row>
 
-          {/* Qualification */}
-          <Form.Group className="mb-3">
-            <Form.Label>Qualification</Form.Label>
-            <Form.Control
-              type="text"
-              name="qualification"
-              value={formData.qualification}
-              onChange={handleChange}
-              placeholder="e.g. MBBS, MD, BDS"
-              required
-            />
-          </Form.Group>
-
-          {/* Experience */}
-          <Form.Group className="mb-3">
-            <Form.Label>Experience</Form.Label>
-            <Form.Control
-              type="text"
-              name="experience"
-              value={formData.experience}
-              onChange={handleChange}
-              placeholder="e.g. 5 Years, 10+ Years"
-              required
-            />
-          </Form.Group>
-
-          {/* Fees */}
-          <Form.Group className="mb-3">
-            <Form.Label>Consultation Fees</Form.Label>
-            <Form.Control
-              type="number"
-              name="fees"
-              value={formData.fees}
-              onChange={handleChange}
-              placeholder="e.g. 300, 500"
-              required
-            />
-          </Form.Group>
-
-          {/* Photo */}
-          <Form.Group className="mb-3">
-            <Form.Label>Doctor Photo</Form.Label>
-            <Form.Control
-              type="file"
-              accept="image/*"
-              onChange={handleFileChange}
-              ref={fileInputRef}
-              required
-            />
-          </Form.Group>
-
-          <Button
-            type="submit"
-            className="w-100"
-            disabled={loading}
-          >
-            {loading ? "Registering..." : "Register Doctor"}
-          </Button>
-
-        </Form>
-
-      </Card>
-
-    </Container>
+            <div className="d-flex flex-wrap gap-2 mt-4">
+              <Button type="submit" size="lg" disabled={loading}>
+                {loading ? "Savingâ€¦" : "Add doctor"}
+              </Button>
+              <Button as={Link} to="/admin" variant="light" size="lg">
+                Cancel
+              </Button>
+            </div>
+          </Form>
+        </div>
+      </Container>
+    </>
   );
 };
 

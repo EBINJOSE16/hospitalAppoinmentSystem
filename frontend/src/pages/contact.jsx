@@ -1,45 +1,50 @@
 // src/pages/Contact.jsx
-import React from "react";
-import { Container, Card } from "react-bootstrap";
-import "./contact.css";
+import { Col, Container, Row } from "react-bootstrap";
+import { FaLocationDot, FaPhone, FaEnvelope, FaTruckMedical } from "react-icons/fa6";
+import { PageHeader } from "../components/ui";
+
+const items = [
+  { icon: FaLocationDot, label: "Address", value: "Calicut, Kerala" },
+  { icon: FaPhone, label: "Phone", value: "+91 98765 43210", href: "tel:+919876543210" },
+  { icon: FaEnvelope, label: "Email", value: "support@healthcare.com", href: "mailto:support@healthcare.com" },
+];
 
 const Contact = () => {
   return (
-    <Container className="contact-page">
-      <Card className="contact-card">
-        <h3>Contact Us</h3>
+    <>
+      <PageHeader
+        eyebrow="Contact"
+        title="We're here to help"
+        subtitle="Questions about appointments, doctors or services? Get in touch."
+      />
+      <Container className="pb-5">
+        <Row className="g-4 mb-4">
+          {items.map(({ icon: Icon, label, value, href }) => (
+            <Col md={4} key={label}>
+              <div className="surface p-4 h-100 d-flex gap-3 align-items-start">
+                <span className="icon-tile"><Icon size={20} /></span>
+                <div>
+                  <div className="text-muted small fw-semibold">{label}</div>
+                  {href ? (
+                    <a href={href} className="fw-semibold text-decoration-none">{value}</a>
+                  ) : (
+                    <div className="fw-semibold">{value}</div>
+                  )}
+                </div>
+              </div>
+            </Col>
+          ))}
+        </Row>
 
-        <p>
-          If you have any questions about appointments, doctors, or services,
-          feel free to contact us.
-        </p>
-
-        <hr />
-
-        <div className="contact-details">
-          <div className="contact-item">
-            <span className="icon">📍</span>
-            <p><strong>Address:</strong> Calicut, Kerala</p>
-          </div>
-
-          <div className="contact-item">
-            <span className="icon">📞</span>
-            <p><strong>Phone:</strong> +91 98765 43210</p>
-          </div>
-
-          <div className="contact-item">
-            <span className="icon">📧</span>
-            <p><strong>Email:</strong> support@healthcare.com</p>
+        <div className="surface p-4 d-flex gap-3 align-items-center" style={{ borderLeft: "4px solid var(--hc-accent)" }}>
+          <FaTruckMedical size={24} color="var(--hc-accent)" />
+          <div>
+            <strong>Emergency?</strong>{" "}
+            <span className="text-muted">We are available 24/7 for emergency support.</span>
           </div>
         </div>
-
-        <hr />
-
-        <p className="contact-footer">
-          We are available 24/7 for emergency support.
-        </p>
-      </Card>
-    </Container>
+      </Container>
+    </>
   );
 };
 

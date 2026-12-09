@@ -1,16 +1,23 @@
-import { Container, Row, Col } from "react-bootstrap";
-import Carouselmain from "../components/carouselmain";
+import { Button, Container, Row } from "react-bootstrap";
+import { Link } from "react-router-dom";
+import Hero from "../components/Hero";
 import "./home.css";
 import Department from "./homeComponents/department";
 import Howworks from "./homeComponents/howWorks";
 import Whyus from "./homeComponents/whyus";
 import Doctor from "../components/Doctor.jsx";
+import { EmptyState, PageLoader } from "../components/ui";
+import { FaUserDoctor } from "react-icons/fa6";
 
 import { useEffect, useState } from "react";
 import axios from "axios";
 
+// how many doctors to preview on the home page
+const PREVIEW = 8;
+
 const Home = () => {
   const [doctors, setDoctors] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchDoctors = async () => {
@@ -19,6 +26,8 @@ const Home = () => {
         setDoctors(res.data.doctors);
       } catch (error) {
         console.log(error);
+      } finally {
+        setLoading(false);
       }
     };
 
@@ -27,29 +36,39 @@ const Home = () => {
 
   return (
     <>
-      <Carouselmain />
+      <Hero />
       <Howworks />
 
-      <div className="container py-5">
-        <div className="text-center mb-4">
-          <h2>Our Doctors</h2>
-          <p>Choose your specialist from our team of expert doctors</p>
-        </div>
-
+      <section className="section bg-white border-top border-bottom">
         <Container>
-          <Row className="g-4 justify-content-center">
-            {doctors.length > 0 ? (
-              doctors.map((item) => (
-                <Doctor key={item._id} doctor={item} />
-              ))
-            ) : (
-              <Col className="text-center">
-                <h5>No doctors available</h5>
-              </Col>
-            )}
-          </Row>
+          <div className="section-title">
+            <span className="eyebrow">Our team</span>
+            <h2>Meet our doctors</h2>
+            <p>Choose your specialist from our team of experienced doctors.</p>
+          </div>
+
+          {loading ? (
+            <PageLoader />
+          ) : doctors.length > 0 ? (
+            <>
+              <Row className="g-4">
+                {doctors.slice(0, PREVIEW).map((item) => (
+                  <Doctor key={item._id} doctor={item} />
+                ))}
+              </Row>
+              {doctors.length > PREVIEW && (
+                <div className="text-center mt-5">
+                  <Button as={Link} to="/doctors" variant="outline-primary">
+                    View all {doctors.length} doctors
+                  </Button>
+                </div>
+              )}
+            </>
+          ) : (
+            <EmptyState icon={FaUserDoctor} title="No doctors available yet" />
+          )}
         </Container>
-      </div>
+      </section>
 
       <Department />
       <Whyus />

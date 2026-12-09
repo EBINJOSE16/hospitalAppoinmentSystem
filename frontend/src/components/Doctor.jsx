@@ -1,18 +1,23 @@
-import { Button, Card, Col } from "react-bootstrap";
+import { Button, Col } from "react-bootstrap";
 import { Link, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
+import { FaGraduationCap, FaBriefcaseMedical } from "react-icons/fa6";
+import { fileUrl, initials } from "./ui";
 import "./doctor.css";
 
 const Doctor = ({ doctor }) => {
 
   const navigate = useNavigate();
 
-  const { isAuthenticated } = useSelector(
+  const { isAuthenticated, user } = useSelector(
     (state) => state.user || {}
   );
 
   if (!doctor) return null;
+
+  // only visitors and users book appointments
+  const canBook = !isAuthenticated || user?.role === "user";
 
   const handleBooking = () => {
 
@@ -26,45 +31,48 @@ const Doctor = ({ doctor }) => {
   };
 
   return (
-    <Col md={6} lg={4} xl={3} className="mt-4 d-flex align-items-stretch">
+    <Col sm={6} lg={4} xl={3} className="d-flex">
 
-      <Card className="doctor-card w-100 d-flex flex-column">
+      <div className="doctor-card surface w-100">
 
         {/* IMAGE */}
-        <Link to={`/doctor/${doctor?._id}`}>
-          <div className="doctor-img-wrapper">
-            <Card.Img
-              src={
-                doctor?.photo
-                  ? `http://localhost:5000${doctor.photo}`
-                  : "https://via.placeholder.com/300x200?text=No+Image"
-              }
-              className="doctor-img"
-            />
-          </div>
+        <Link to={`/doctor/${doctor?._id}`} className="doctor-img-wrapper">
+          {doctor?.photo ? (
+            <img src={fileUrl(doctor.photo)} alt={`Dr. ${doctor.name}`} className="doctor-img" />
+          ) : (
+            <span className="doctor-initials">{initials(doctor?.name)}</span>
+          )}
+          <span className="pill doctor-dept">{doctor?.department || "General"}</span>
         </Link>
 
         {/* BODY */}
-        <Card.Body className="d-flex flex-column flex-grow-1 text-center">
+        <div className="doctor-body">
+          <Link to={`/doctor/${doctor?._id}`} className="doctor-name">
+            Dr. {doctor?.name || "Unknown Doctor"}
+          </Link>
 
-          <Card.Title className="mt-2 mb-1 fw-semibold">
-            Name: {doctor?.name || "Unknown Doctor"}
-          </Card.Title>
+          <div className="doctor-meta">
+            {doctor?.qualification && (
+              <span><FaGraduationCap /> {doctor.qualification}</span>
+            )}
+            {doctor?.experience && (
+              <span><FaBriefcaseMedical /> {doctor.experience}</span>
+            )}
+          </div>
 
-          <Card.Text className="text-muted mb-3">
-            Dep: {doctor?.department || "N/A"}
-          </Card.Text>
-
-          <Button
-            variant="primary"
-            className="mt-auto w-100"
-            onClick={handleBooking}
-          >
-            Book Appointment
-          </Button>
-
-        </Card.Body>
-      </Card>
+          <div className="doctor-actions">
+            {canBook ? (
+              <Button variant="primary" className="w-100" onClick={handleBooking}>
+                Book Appointment
+              </Button>
+            ) : (
+              <Button as={Link} to={`/doctor/${doctor?._id}`} variant="outline-primary" className="w-100">
+                View Profile
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
 
     </Col>
   );

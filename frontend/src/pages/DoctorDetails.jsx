@@ -1,73 +1,54 @@
 import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import {
-  Container,
-  Row,
-  Col,
-  Card,
-  Button,
-  Spinner
-} from "react-bootstrap";
-
+import { Link, useParams, useNavigate } from "react-router-dom";
+import { Container, Row, Col, Button } from "react-bootstrap";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
+import {
+  FaArrowLeft,
+  FaGraduationCap,
+  FaBriefcaseMedical,
+  FaIndianRupeeSign,
+  FaHospital,
+  FaUserDoctor,
+} from "react-icons/fa6";
 import instance from "../components/axious";
+import { EmptyState, PageLoader, fileUrl, initials } from "../components/ui";
+import "../components/doctor.css";
 
 const DoctorDetails = () => {
 
   const { id } = useParams();
-
   const navigate = useNavigate();
 
-  const { isAuthenticated } = useSelector(
+  const { isAuthenticated, user } = useSelector(
     (state) => state.user || {}
   );
 
   const [doctor, setDoctor] = useState(null);
-
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-
     const fetchDoctor = async () => {
-
       try {
-
-        const res = await instance.get(
-          `/doctors/${id}`
-        );
-
+        const res = await instance.get(`/doctors/${id}`);
         setDoctor(res.data.doctor);
-
       } catch (error) {
-
         console.log(error);
-
-        toast.error(
-          "Failed to load doctor"
-        );
-
+        toast.error("Failed to load doctor");
       } finally {
-
         setLoading(false);
-
       }
     };
 
     fetchDoctor();
-
   }, [id]);
 
+  const canBook = !isAuthenticated || user?.role === "user";
+
   const handleBooking = () => {
-
     if (!isAuthenticated) {
-
-      toast.error(
-        "Please login to book appointment"
-      );
-
+      toast.error("Please login to book appointment");
       navigate("/login");
-
       return;
     }
 
@@ -75,113 +56,76 @@ const DoctorDetails = () => {
   };
 
   if (loading) {
-
-    return (
-
-      <div className="text-center mt-5">
-
-        <Spinner animation="border" />
-
-      </div>
-
-    );
+    return <PageLoader />;
   }
 
   if (!doctor) {
-
     return (
-
-      <h3 className="text-center mt-5">
-
-        Doctor not found
-
-      </h3>
-
+      <Container className="py-5">
+        <div className="surface">
+          <EmptyState icon={FaUserDoctor} title="Doctor not found" text="This doctor may have been removed.">
+            <Button as={Link} to="/doctors" variant="outline-primary">Browse all doctors</Button>
+          </EmptyState>
+        </div>
+      </Container>
     );
   }
 
+  const facts = [
+    { icon: FaHospital, label: "Department", value: doctor?.department },
+    { icon: FaGraduationCap, label: "Qualification", value: doctor?.qualification },
+    { icon: FaBriefcaseMedical, label: "Experience", value: doctor?.experience },
+    { icon: FaIndianRupeeSign, label: "Consultation fee", value: doctor?.fees ? `₹${doctor.fees}` : null },
+  ];
+
   return (
+    <Container className="py-4 pb-5">
+      <Link to="/doctors" className="back-link mb-3">
+        <FaArrowLeft size={12} /> All doctors
+      </Link>
 
-    <Container className="py-5">
+      <div className="surface overflow-hidden mt-3">
+        <Row className="g-0">
+          <Col md={5}>
+            <div className="doctor-img-wrapper h-100" style={{ minHeight: 320 }}>
+              {doctor?.photo ? (
+                <img src={fileUrl(doctor.photo)} alt={`Dr. ${doctor.name}`} className="doctor-img" />
+              ) : (
+                <span className="doctor-initials">{initials(doctor?.name)}</span>
+              )}
+            </div>
+          </Col>
 
-      <Row className="justify-content-center">
+          <Col md={7}>
+            <div className="p-4 p-lg-5">
+              <span className="pill mb-2">{doctor?.department}</span>
+              <h1 className="h2 mb-4">Dr. {doctor?.name}</h1>
 
-        <Col md={8} lg={6}>
+              <Row className="g-3 mb-4">
+                {facts.map(({ icon: Icon, label, value }) => (
+                  <Col sm={6} key={label}>
+                    <div className="d-flex gap-3 align-items-center">
+                      <span className="icon-tile" style={{ width: 44, height: 44 }}>
+                        <Icon size={18} />
+                      </span>
+                      <div>
+                        <div className="small text-muted">{label}</div>
+                        <div className="fw-semibold">{value || "N/A"}</div>
+                      </div>
+                    </div>
+                  </Col>
+                ))}
+              </Row>
 
-          <Card className="shadow border-0">
-
-            <Card.Img
-              variant="top"
-              src={
-                doctor?.photo
-                  ? `http://localhost:5000${doctor.photo}`
-                  : "https://via.placeholder.com/600x400?text=No+Image"
-              }
-              style={{
-                height: "350px",
-                objectFit: "cover"
-              }}
-            />
-
-            <Card.Body className="text-center">
-
-              <h2 className="fw-bold mb-3">
-
-                Dr. {doctor?.name}
-
-              </h2>
-
-              <p className="text-muted fs-5">
-
-                Department:
-                {" "}
-                {doctor?.department}
-
-              </p>
-
-              <p>
-
-                Experience:
-                {" "}
-                {doctor?.experience || "N/A"}
-
-              </p>
-
-              <p>
-
-                Qualification:
-                {" "}
-                {doctor?.qualification || "N/A"}
-
-              </p>
-
-              <p>
-
-                Consultation Fee:
-                {" "}
-                ₹{doctor?.fees || "N/A"}
-
-              </p>
-
-              <Button
-                variant="primary"
-                size="lg"
-                className="mt-3 w-100"
-                onClick={handleBooking}
-              >
-
-                Book Appointment
-
-              </Button>
-
-            </Card.Body>
-
-          </Card>
-
-        </Col>
-
-      </Row>
-
+              {canBook && (
+                <Button variant="primary" size="lg" className="px-5" onClick={handleBooking}>
+                  Book Appointment
+                </Button>
+              )}
+            </div>
+          </Col>
+        </Row>
+      </div>
     </Container>
   );
 };

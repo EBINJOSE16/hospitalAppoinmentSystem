@@ -1,54 +1,36 @@
 import { Col, Container, Row } from "react-bootstrap";
-import { CgProfile } from "react-icons/cg";
-import { CiCalendar } from "react-icons/ci";
-import { GiConfirmed } from "react-icons/gi";
+import { FaUserPlus, FaUserDoctor, FaCalendarCheck } from "react-icons/fa6";
 
-const Howworks=()=>{
-    return(
-        <>
-            <div className="container py-5">
-        <div className="text-center mb-4">
-          <h2>How IT WORKS</h2>
-          <p>Book your appoinment in just 3 steps</p>
+const steps = [
+  { icon: FaUserPlus, title: "Create an account", text: "Sign up in under a minute with your name and email." },
+  { icon: FaUserDoctor, title: "Find your doctor", text: "Browse by department and pick the specialist you need." },
+  { icon: FaCalendarCheck, title: "Book a time slot", text: "Choose a date and an open slot, and you're booked." },
+];
+
+const Howworks = () => {
+  return (
+    <section className="section">
+      <Container>
+        <div className="section-title">
+          <span className="eyebrow">How it works</span>
+          <h2>Book your appointment in 3 steps</h2>
         </div>
 
-
-        <Container>
-          <Row>
-
-            <Col xs={6} md={4} className="text-center">
-              <div className="icon-circle">
-                <CgProfile size={60} color="#0d6efd" />
-
+        <Row className="g-4">
+          {steps.map(({ icon: Icon, title, text }, i) => (
+            <Col md={4} key={title}>
+              <div className="surface feature-card position-relative">
+                <span className="step-number">{i + 1}</span>
+                <span className="icon-tile"><Icon size={22} /></span>
+                <h5>{title}</h5>
+                <p>{text}</p>
               </div>
-              <h4>Create Account</h4>
-              <p className="text-muted"> Sign up quickly and get started with our platform.</p>
             </Col>
+          ))}
+        </Row>
+      </Container>
+    </section>
+  );
+};
 
-            <Col xs={6} md={4} className="text-center">
-              <div className="icon-circle">
-                <CiCalendar size={60} color="#0d6efd" />
-
-              </div>
-              <h4>Find Doctor</h4>
-              <p className="text-muted">Browse and select the best doctor for your needs.</p>
-            </Col>
-
-            <Col xs={6} md={4} className="text-center">
-              <div className="icon-circle">
-                <GiConfirmed size={60} color="#0d6efd" />
-
-              </div>
-              <h4>Book Appointment</h4>
-              <p className="text-muted">Schedule your appointment easily in just a few clicks.</p>
-            </Col>
-
-          </Row>
-        </Container>
-        <div className="row g-4"></div>
-      </div>
-
-        </>
-    )
-}
 export default Howworks;

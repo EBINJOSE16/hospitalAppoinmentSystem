@@ -1,16 +1,28 @@
 import { Button, Col, Container, Form, Row } from "react-bootstrap";
 import "./book.css";
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import axios from "axios";
 
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { toast } from "react-toastify";
 
 import { useDispatch, useSelector } from "react-redux";
 import { addAppointment } from "../Redux/doctorslice";
 import instance from "../components/axious";
 import { slots } from "../constants/slots";
+import { Avatar, PageHeader } from "../components/ui";
+import { FaRegClock, FaCircleCheck, FaUserDoctor, FaRegCalendar } from "react-icons/fa6";
+
+// "2026-12-14" -> "Mon, 14 Dec 2026"
+const prettyDate = (value) =>
+  value
+    ? new Date(`${value}T00:00:00`).toLocaleDateString("en-IN", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })
+    : null;
 
 const Book = () => {
 
@@ -20,6 +32,8 @@ const Book = () => {
   const [selectedSlot, setSelectedSlot] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
   const [bookedSlots, setBookedSlots] = useState([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [lastBooked, setLastBooked] = useState(null);
   const user = useSelector((state) => state.user?.user);
 
   const { id } = useParams();
@@ -66,65 +80,52 @@ const Book = () => {
 
   // FETCH DOCTORS
   useEffect(() => {
-
     axios
       .get("http://localhost:5000/api/doctors")
       .then((res) => setDoctors(res.data.doctors || []))
       .catch((err) => console.log(err));
-
   }, []);
 
   // AUTO SELECT DOCTOR
   useEffect(() => {
-
     if (id) {
       setDoctorId(id);
     }
-
   }, [id]);
 
   // FETCH BOOKED SLOTS
   useEffect(() => {
-
     const fetchBookedSlots = async () => {
-
       if (!doctorId || !selectedDate) {
         setBookedSlots([]);
         return;
       }
 
       try {
-
         const { data } = await instance.get(
           `/appointments/booked-slots?doctorId=${doctorId}&date=${selectedDate}`
         );
-
         setBookedSlots(data.bookedSlots || []);
-
       } catch (error) {
-
         console.log(error);
-
       }
     };
 
     fetchBookedSlots();
+  }, [doctorId, selectedDate]);
 
+  // a slot picked for one doctor/date may not be free for another
+  useEffect(() => {
+    setSelectedSlot("");
   }, [doctorId, selectedDate]);
 
   // SUBMIT
   const handleSubmit = async (e) => {
-
     e.preventDefault();
 
     const form = e.currentTarget;
 
-    if (
-      form.checkValidity() === false ||
-      !doctorId ||
-      !selectedSlot
-    ) {
-
+    if (form.checkValidity() === false || !doctorId || !selectedSlot) {
       e.stopPropagation();
       setValidated(true);
       return;
@@ -136,221 +137,207 @@ const Book = () => {
       slot: selectedSlot,
     };
 
+    setSubmitting(true);
     try {
-
-      const { data } = await instance.post(
-        "/appointments",
-        appointment
-      );
+      const { data } = await instance.post("/appointments", appointment);
 
       // SAVE TO REDUX
       dispatch(addAppointment(appointment));
 
-      // SUCCESS TOAST
       toast.success(data.message);
+      setLastBooked({ ...appointment, doctor: selectedDoctor });
 
       // REFRESH BOOKED SLOTS
       const response = await instance.get(
         `/appointments/booked-slots?doctorId=${doctorId}&date=${selectedDate}`
       );
-
       setBookedSlots(response.data.bookedSlots);
 
       // RESET SLOT
       setSelectedSlot("");
-
+      setValidated(false);
     } catch (error) {
-
-      toast.error(
-        error?.response?.data?.message ||
-        "Booking Failed"
-      );
-
+      toast.error(error?.response?.data?.message || "Booking Failed");
+    } finally {
+      setSubmitting(false);
     }
   };
 
+  const selectedDoctor = doctors.find((d) => d._id === doctorId);
+
   return (
     <>
-      <Container fluid className="mainblock">
+      <PageHeader
+        eyebrow="Book appointment"
+        title="Book a visit"
+        subtitle={`Booking as ${user?.fullname || "User"}. The appointment will be under your account.`}
+      />
 
-        <Row className="justify-content-center mt-4">
+      <Container className="pb-5">
+        {lastBooked && (
+          <div className="booked-banner surface mb-4">
+            <FaCircleCheck size={22} />
+            <div className="flex-grow-1">
+              <strong>You're booked!</strong>{" "}
+              Dr. {lastBooked.doctor?.name} · {prettyDate(lastBooked.date)} · {lastBooked.slot}
+            </div>
+            <Button as={Link} to="/appointments" size="sm" variant="outline-primary">
+              View my appointments
+            </Button>
+          </div>
+        )}
 
-          <Col md={11} lg={9} xl={8}>
+        <Form noValidate validated={validated} onSubmit={handleSubmit}>
+          <Row className="g-4">
+            {/* LEFT: steps */}
+            <Col lg={8}>
+              <div className="surface p-4 p-md-4">
 
-            <div className="boxshadow">
-
-              <h3 className="text-center mb-4">
-                Book Appointment
-              </h3>
-
-              <Form
-                noValidate
-                validated={validated}
-                onSubmit={handleSubmit}
-              >
-
-         {/* USER DISPLAY (NEW) */}
-                <Form.Group className="mb-3">
-                  
-
-                  <div className="p-2 border rounded bg-light">
-                    👤 Logged in as{" "}
-                    <strong>{user?.fullname || "User"}</strong>
+                {/* STEP 1: DOCTOR */}
+                <div className="book-step">
+                  <div className="step-head">
+                    <span className="step-dot">1</span>
+                    <h5 className="mb-0">Choose a doctor</h5>
                   </div>
-
-                  <small className="text-muted">
-                    This appointment will be booked under your account and name
-                  </small>
-                </Form.Group>
-
-                {/* DOCTOR */}
-                <Form.Group className="mb-3">
-
-                  <Form.Label>
-                    Select Doctor
-                  </Form.Label>
-
                   <Form.Select
                     required
                     value={doctorId}
-                    onChange={(e) =>
-                      setDoctorId(e.target.value)
-                    }
+                    onChange={(e) => setDoctorId(e.target.value)}
+                    aria-label="Doctor"
                   >
-
-                    <option value="">
-                      Choose doctor...
-                    </option>
-
+                    <option value="">Choose doctor…</option>
                     {doctors.map((doc) => (
-
-                      <option
-                        key={doc._id}
-                        value={doc._id}
-                      >
-                        {doc.name} ({doc.department})
+                      <option key={doc._id} value={doc._id}>
+                        Dr. {doc.name} ({doc.department})
                       </option>
-
                     ))}
-
                   </Form.Select>
+                  <Form.Control.Feedback type="invalid">
+                    Please choose a doctor.
+                  </Form.Control.Feedback>
+                </div>
 
-                </Form.Group>
-
-                {/* DATE */}
-                <Form.Group className="mb-4">
-
-                  <Form.Label>
-                    Select Date
-                  </Form.Label>
-
+                {/* STEP 2: DATE */}
+                <div className="book-step">
+                  <div className="step-head">
+                    <span className="step-dot">2</span>
+                    <h5 className="mb-0">Pick a date</h5>
+                  </div>
                   <Form.Control
                     required
                     type="date"
                     min={new Date().toISOString().split("T")[0]}
                     value={selectedDate}
-                    onChange={(e) =>
-                      setSelectedDate(e.target.value)
-                    }
+                    onChange={(e) => setSelectedDate(e.target.value)}
+                    aria-label="Date"
+                    style={{ maxWidth: 260 }}
                   />
+                  <Form.Control.Feedback type="invalid">
+                    Please pick a date.
+                  </Form.Control.Feedback>
+                </div>
 
-                </Form.Group>
+                {/* STEP 3: SLOT */}
+                <div className="book-step mb-0">
+                  <div className="step-head">
+                    <span className="step-dot">3</span>
+                    <h5 className="mb-0">Select a time</h5>
+                  </div>
 
-                {/* SLOTS */}
-                <div className="mb-4">
+                  {!doctorId || !selectedDate ? (
+                    <p className="text-muted mb-0">
+                      Choose a doctor and a date to see open time slots.
+                    </p>
+                  ) : (
+                    <Row className="g-2">
+                      {slots.map((slot) => {
+                        const isBooked = bookedSlots.includes(slot);
+                        const isPast = isPastTimeSlot(slot);
+                        const unavailable = isBooked || isPast;
 
-                  <h5 className="mb-3">
-                    Available Slots
-                  </h5>
-
-                  <Row className="g-3">
-
-                    {slots.map((slot, i) => {
-
-                      const isBooked =
-                        bookedSlots.includes(slot);
-
-                      const isPast =
-                        isPastTimeSlot(slot);
-
-                      return (
-
-                        <Col
-                          xs={12}
-                          sm={6}
-                          md={6}
-                          key={i}
-                        >
-
-                          <Button
-                            type="button"
-                            disabled={isBooked || isPast}
-                            onClick={() =>
-                              setSelectedSlot(slot)
-                            }
-                            className={`slot-btn w-100 ${
-                              isBooked || isPast
-                                ? "booked"
-                                : selectedSlot === slot
-                                ? "selected"
-                                : "available"
-                            }`}
-                          >
-
-                            {isBooked
-                              ? "Booked"
-                              : slot}
-
-                          </Button>
-
-                        </Col>
-                      );
-                    })}
-
-                  </Row>
+                        return (
+                          <Col xs={12} sm={6} key={slot}>
+                            <button
+                              type="button"
+                              disabled={unavailable}
+                              onClick={() => setSelectedSlot(slot)}
+                              aria-pressed={selectedSlot === slot}
+                              className={`slot-btn ${
+                                unavailable ? "booked" : selectedSlot === slot ? "selected" : "available"
+                              }`}
+                            >
+                              <FaRegClock />
+                              <span>{slot}</span>
+                              {isBooked && <span className="slot-tag">Booked</span>}
+                              {!isBooked && isPast && <span className="slot-tag">Passed</span>}
+                              {selectedSlot === slot && <FaCircleCheck className="ms-auto" />}
+                            </button>
+                          </Col>
+                        );
+                      })}
+                    </Row>
+                  )}
 
                   {!selectedSlot && validated && (
-                    <p className="text-danger mt-2">
+                    <p className="text-danger small mt-2 mb-0">
                       Please select a time slot.
                     </p>
                   )}
+                </div>
+              </div>
+            </Col>
 
+            {/* RIGHT: summary */}
+            <Col lg={4}>
+              <div className="surface p-4 booking-summary">
+                <h5 className="mb-3">Your appointment</h5>
+
+                <div className="summary-row">
+                  {selectedDoctor ? (
+                    <Avatar name={selectedDoctor.name} photo={selectedDoctor.photo} size={44} />
+                  ) : (
+                    <span className="icon-tile" style={{ width: 44, height: 44 }}><FaUserDoctor /></span>
+                  )}
+                  <div>
+                    <div className="small text-muted">Doctor</div>
+                    <div className="fw-semibold">
+                      {selectedDoctor ? `Dr. ${selectedDoctor.name}` : "Not chosen"}
+                    </div>
+                    {selectedDoctor && <div className="small text-muted">{selectedDoctor.department}</div>}
+                  </div>
                 </div>
 
-                {/* SELECTED SLOT */}
-                {selectedSlot && (
+                <div className="summary-row">
+                  <span className="icon-tile" style={{ width: 44, height: 44 }}><FaRegCalendar /></span>
+                  <div>
+                    <div className="small text-muted">Date</div>
+                    <div className="fw-semibold">{prettyDate(selectedDate) || "Not chosen"}</div>
+                  </div>
+                </div>
 
-                  <div className="selected-slot mb-4">
+                <div className="summary-row">
+                  <span className="icon-tile" style={{ width: 44, height: 44 }}><FaRegClock /></span>
+                  <div>
+                    <div className="small text-muted">Time</div>
+                    <div className="fw-semibold">{selectedSlot || "Not chosen"}</div>
+                  </div>
+                </div>
 
-                    Selected Time:
-                    <strong> {selectedSlot}</strong>
-
+                {selectedDoctor?.fees && (
+                  <div className="d-flex justify-content-between border-top pt-3 mb-3">
+                    <span className="text-muted">Consultation fee</span>
+                    <strong>₹{selectedDoctor.fees}</strong>
                   </div>
                 )}
 
-                {/* SUBMIT BUTTON */}
-                <Button
-                  type="submit"
-                  className="w-100 book-btn"
-                >
-                  Book Appointment
+                <Button type="submit" size="lg" className="w-100" disabled={submitting}>
+                  {submitting ? "Booking…" : "Confirm booking"}
                 </Button>
-
-              </Form>
-
-            </div>
-
-          </Col>
-
-        </Row>
-
+              </div>
+            </Col>
+          </Row>
+        </Form>
       </Container>
-
-      <ToastContainer
-        position="top-center"
-        autoClose={3000}
-        theme="colored"
-      />
     </>
   );
 };

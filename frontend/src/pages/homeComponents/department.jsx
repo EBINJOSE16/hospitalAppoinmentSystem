@@ -1,59 +1,66 @@
-import { Card, Col, Container, Row } from "react-bootstrap";
+import { Col, Container, Row } from "react-bootstrap";
+import { FaChevronRight } from "react-icons/fa6";
 import { departments } from "../../constants/departments";
 import { useNavigate } from "react-router-dom";
+import { PageHeader } from "../../components/ui";
+import "../home.css";
 
-const Department = () => {
+// `page` = shown on its own /departments page (adds a page header)
+const Department = ({ page = false }) => {
   const navigate = useNavigate();
 
   const handleClick = (deptName) => {
     navigate(`/doctors/${deptName}`);
   };
 
+  const grid = (
+    <Row className="g-3">
+      {departments.map((dept) => {
+        const Icon = dept.icon;
+
+        return (
+          <Col xs={12} sm={6} lg={3} key={dept.name}>
+            <button
+              type="button"
+              className="surface dept-card"
+              onClick={() => handleClick(dept.name)}
+            >
+              <span className="icon-tile">
+                <Icon size={20} />
+              </span>
+              {dept.name}
+              <FaChevronRight className="arrow" size={12} />
+            </button>
+          </Col>
+        );
+      })}
+    </Row>
+  );
+
+  if (page) {
+    return (
+      <>
+        <PageHeader
+          eyebrow="Departments"
+          title="Departments & services"
+          subtitle="Pick a department to see its doctors."
+        />
+        <Container className="pb-5">{grid}</Container>
+      </>
+    );
+  }
+
   return (
-    <div className="container py-5">
-
-      <div className="text-center mb-4">
-        <h2>Departments & Services</h2>
-        <p>Comprehensive healthcare services across specialities</p>
-      </div>
-
+    <section className="section bg-white border-top border-bottom">
       <Container>
-        <Row className="g-4">
-
-          {departments.map((dept, index) => {
-            const Icon = dept.icon;
-
-            return (
-              <Col md={3} sm={6} key={index}>
-                <Card
-                  className="dept-card text-center p-3 h-100"
-                  style={{ cursor: "pointer" }}
-                  onClick={() => handleClick(dept.name)}
-                >
-                  <div
-                    className="icon-circle mx-auto mb-3 d-flex align-items-center justify-content-center"
-                    style={{
-                      width: "60px",
-                      height: "60px",
-                      borderRadius: "50%",
-                      backgroundColor: dept.color || "#f1f1f1",
-                    }}
-                  >
-                    <Icon size={28} color="#333" />
-                  </div>
-
-                  <Card.Title className="fw-bold">
-                    {dept.name}
-                  </Card.Title>
-                </Card>
-              </Col>
-            );
-          })}
-
-        </Row>
+        <div className="section-title">
+          <span className="eyebrow">Departments</span>
+          <h2>Departments & services</h2>
+          <p>Comprehensive healthcare services across specialities.</p>
+        </div>
+        {grid}
       </Container>
-
-    </div>
+    </section>
   );
 };
 

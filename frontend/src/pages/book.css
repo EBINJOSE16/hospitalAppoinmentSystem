@@ -1,58 +1,105 @@
-.mainblock {
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 30px;
-    background: #f5f7fb;
+.book-step {
+  padding-bottom: 1.5rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--hc-line);
 }
 
-.boxshadow {
-    width: 100%;
-    max-width: 1700px;   /* increased width */
-    padding: 50px;
-    border-radius: 22px;
-    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.12);
-    background-color: #fff;
+.book-step:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.step-head {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 0.85rem;
+}
+
+.step-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--hc-primary);
 }
 
 /* SLOT BUTTONS */
 .slot-btn {
-    height: 40px;
-    font-size: 17px;
-    font-weight: 600;
-    border-radius: 12px;
-    border: none;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  font-weight: 600;
+  text-align: left;
+  border: 1.5px solid var(--hc-line);
+  background: #fff;
+  color: var(--hc-ink);
+  transition: border-color 0.15s ease, background 0.15s ease;
 }
 
-/* AVAILABLE */
-.available {
-    background-color: #0d6efd;
+.slot-btn.available:hover {
+  border-color: var(--hc-primary);
+  background: var(--hc-primary-soft);
 }
 
-/* SELECTED */
-.selected {
-    background-color: #198754;
+.slot-btn.selected {
+  border-color: var(--hc-primary);
+  background: var(--hc-primary);
+  color: #fff;
 }
 
-/* DISABLED */
-.booked {
-    background-color: #adb5bd;
-    cursor: not-allowed;
+.slot-btn.booked {
+  background: #f3f5f7;
+  color: #9aa6ae;
+  cursor: not-allowed;
+  text-decoration: line-through;
 }
 
-/* SELECTED SLOT BOX */
-.selected-slot {
-    padding: 15px;
-    border-radius: 12px;
-    background: #f1f5ff;
-    font-size: 17px;
+.slot-tag {
+  margin-left: auto;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: #e4e8eb;
+  color: #6c7a83;
 }
 
-/* BOOK BUTTON */
-.book-btn {
-    height: 50px;
-    font-size: 18px;
-    font-weight: 600;
-    border-radius: 12px;
+/* SUMMARY */
+.booking-summary {
+  position: sticky;
+  top: 90px;
+}
+
+.summary-row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 1rem;
+}
+
+.booked-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 1rem 1.25rem;
+  border-left: 4px solid #2f9e44;
+  color: var(--hc-ink);
+}
+
+.booked-banner > svg {
+  color: #2f9e44;
 }

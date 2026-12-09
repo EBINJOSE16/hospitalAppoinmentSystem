@@ -1,32 +1,32 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, Col, Container, Form, Row } from "react-bootstrap"
+import { Button, Form } from "react-bootstrap";
 import { useDispatch, useSelector } from "react-redux";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
+import { FaRightToBracket } from "react-icons/fa6";
 import { userLogin } from "../redux/userslice";
 import instance from "../components/axious";
 import { homePathFor } from "./RoleRoute";
+import { AuthCard } from "./ui";
+import PasswordInput from "./PasswordInput";
+
 const login = () => {
     const dispatch = useDispatch();
-    const navigate = useNavigate()
-   const { isAuthenticated, user } = useSelector((state) => state.user);
+    const navigate = useNavigate();
+    const { isAuthenticated, user } = useSelector((state) => state.user);
 
     const [validated, setValidated] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
     const [logindata, setlogindata] = useState({
         email: "",
         password: "",
-    })
+    });
     const emailref = useRef(null);
-    const handlekeyup = (e) => {
-        setlogindata((prev) => {
-            const updatedata = { ...prev }
-            updatedata[e.target.name] = e.target.value;
-            return updatedata;
 
+    const handlechange = (e) => {
+        setlogindata((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    };
 
-        })
-
-    }
     useEffect(() => {
         if (emailref.current) {
             emailref.current.focus();
@@ -38,14 +38,9 @@ const login = () => {
             sessionStorage.removeItem("loginMessage");
             toast.error(message, { toastId: "login-message" });
         }
-
-    }, [])
-
-
-
+    }, []);
 
     const handlesubmit = async (e) => {
-
         e.preventDefault();
         const form = e.currentTarget;
         if (form.checkValidity() === false) {
@@ -54,100 +49,69 @@ const login = () => {
             return;
         }
 
-
+        setSubmitting(true);
         try {
-            const { data } = await instance.post("/user/login", logindata)
-
+            const { data } = await instance.post("/user/login", logindata);
 
             dispatch(userLogin(data?.user));
             toast.success(data?.message);
             navigate(homePathFor(data?.user?.role));
         } catch (error) {
             toast.error(error?.response?.data?.message || error.message);
+        } finally {
+            setSubmitting(false);
         }
-
-
-
-        setTimeout(() => {
-
-        }, 500);
-
     };
 
-
-    // console.log("logindata--->", logindata);
-
+    if (isAuthenticated) {
+        return <Navigate to={homePathFor(user?.role)} replace />;
+    }
 
     return (
-        <>
-<Container className="d-flex justify-content-center align-items-center" style={{ minHeight: "80vh" }}>
-  <Row className="w-100 justify-content-center">
-    <Col md={5} lg={4}>
-      
-      <div className="p-4 shadow rounded bg-white mb-4">
-        <h3 className="text-center mb-4">Login</h3>
-
-        {isAuthenticated ? (
-          <Navigate to={homePathFor(user?.role)} replace />
-        ) : (
-          <>
+        <AuthCard
+            icon={FaRightToBracket}
+            title="Welcome back"
+            subtitle="Log in to book and manage your appointments."
+            footer={
+                <>
+                    Don’t have an account? <Link to="/register" className="fw-semibold">Create one</Link>
+                </>
+            }
+        >
             <Form noValidate validated={validated} onSubmit={handlesubmit}>
-              
-              <Form.Group className="mb-3">
-                <Form.Label>Email address</Form.Label>
-                <Form.Control
-                  onChange={handlekeyup}
-                  name="email"
-                  type="email"
-                  placeholder="name@example.com"
-                  required
-                  ref={emailref}
-                />
-                <Form.Control.Feedback type="invalid">
-                  Please enter the email!
-                </Form.Control.Feedback>
-              </Form.Group>
+                <Form.Group className="mb-3" controlId="login-email">
+                    <Form.Label>Email address</Form.Label>
+                    <Form.Control
+                        onChange={handlechange}
+                        name="email"
+                        type="email"
+                        autoComplete="email"
+                        placeholder="name@example.com"
+                        required
+                        ref={emailref}
+                    />
+                    <Form.Control.Feedback type="invalid">
+                        Please enter a valid email address.
+                    </Form.Control.Feedback>
+                </Form.Group>
 
-              <Form.Group className="mb-3">
-                <Form.Label>Password</Form.Label>
-                <Form.Control
-                  onChange={handlekeyup}
-                  name="password"
-                  type="password"
-                  placeholder="xxxxxxxx"
-                  required
-                />
-                <Form.Control.Feedback type="invalid">
-                  Please enter the password!
-                </Form.Control.Feedback>
-              </Form.Group>
+                <Form.Group className="mb-4" controlId="login-password">
+                    <Form.Label>Password</Form.Label>
+                    <PasswordInput
+                        onChange={handlechange}
+                        name="password"
+                        autoComplete="current-password"
+                        placeholder="Your password"
+                        required
+                        feedback="Please enter your password."
+                    />
+                </Form.Group>
 
-              <div className="d-grid mb-3">
-                <Button type="submit" variant="primary">
-                  Login
+                <Button type="submit" variant="primary" size="lg" className="w-100" disabled={submitting}>
+                    {submitting ? "Logging in…" : "Log in"}
                 </Button>
-              </div>
             </Form>
-
-            {/* REGISTER LINK */}
-            <div className="text-center">
-              <small>
-                Don’t have an account?{" "}
-                <Link to="/register">Register</Link>
-              </small>
-            </div>
-          </>
-        )}
-      </div>
-
-    </Col>
-  </Row>
-</Container>
-
-        </>
-    )
-}
+        </AuthCard>
+    );
+};
 export default login;
-
-
-

@@ -1,18 +1,15 @@
-import {
-  Button,
-  Container,
-  Nav,
-  Navbar,
-  Image,
-} from "react-bootstrap";
+import { Button, Container, Nav, Navbar } from "react-bootstrap";
 
 import "./header.css";
 import { FaHospital } from "react-icons/fa6";
-import { FaCalendarCheck } from "react-icons/fa"; // ✅ NEW ICON
+import { FiLogOut } from "react-icons/fi";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import { userLogout } from "../redux/userslice";
 import instance from "./axious";
+import { Avatar } from "./ui";
+
+const ROLE_LABEL = { user: "User", doctor: "Doctor", admin: "Admin" };
 
 const Header = () => {
   const { isAuthenticated, user } = useSelector(
@@ -34,31 +31,30 @@ const Header = () => {
   return (
     <Navbar
       collapseOnSelect
-      expand="lg"
-      className="custom-navbar bg-body-tertiary"
+      expand="xl"
+      sticky="top"
+      className="custom-navbar"
     >
       <Container>
 
         {/* LOGO */}
-        <Navbar.Brand
-          as={NavLink}
-          to="/"
-          className="d-flex align-items-center"
-        >
-          <FaHospital className="me-2" />
+        <Navbar.Brand as={NavLink} to="/" className="brand">
+          <span className="brand-mark">
+            <FaHospital />
+          </span>
           HealthCare
         </Navbar.Brand>
 
-        <Navbar.Toggle />
+        <Navbar.Toggle aria-controls="main-nav" />
 
-        <Navbar.Collapse className="justify-content-center">
-          <Nav className="navbar-content">
+        <Navbar.Collapse id="main-nav">
+          <Nav className="navbar-content mx-xl-auto">
 
-            <Nav.Link as={NavLink} to="/">
+            <Nav.Link as={NavLink} to="/" end>
               Home
             </Nav.Link>
 
-            <Nav.Link as={NavLink} to="/doctors">
+            <Nav.Link as={NavLink} to="/doctors" end>
               Doctors
             </Nav.Link>
 
@@ -74,21 +70,21 @@ const Header = () => {
               Contact
             </Nav.Link>
 
-            {/* ✅ PATIENT: MY APPOINTMENTS */}
+            {/* USER: MY APPOINTMENTS */}
             {isAuthenticated && role === "user" && (
               <Nav.Link as={NavLink} to="/appointments">
                 My Appointments
               </Nav.Link>
             )}
 
-            {/* ✅ DOCTOR: DASHBOARD */}
+            {/* DOCTOR: DASHBOARD */}
             {isAuthenticated && role === "doctor" && (
               <Nav.Link as={NavLink} to="/doctor-dashboard">
                 My Schedule
               </Nav.Link>
             )}
 
-            {/* ✅ ADMIN PANEL (ONLY ADMIN) */}
+            {/* ADMIN ONLY */}
             {isAuthenticated && role === "admin" && (
               <>
                 <Nav.Link as={NavLink} to="/admin">
@@ -99,62 +95,44 @@ const Header = () => {
                 </Nav.Link>
               </>
             )}
-
-            {isAuthenticated ? (
-              <Nav.Link
-                onClick={handleLogout}
-                style={{ cursor: "pointer" }}
-              >
-                Logout
-              </Nav.Link>
-            ) : (
-              <Nav.Link as={NavLink} to="/login">
-                Login
-              </Nav.Link>
-            )}
-
           </Nav>
-        </Navbar.Collapse>
 
-
-        {/* RIGHT SIDE */}
-        <div className="d-flex align-items-center gap-3">
-
-          {isAuthenticated && (
-            <div
-              className="profile-section d-flex align-items-center gap-2"
-              onClick={() => navigate("/profile")}
-              style={{ cursor: "pointer" }}
-            >
-
-              <Image
-                src={
-                  user?.profilePhoto
-                    ? `${import.meta.env.VITE_SERVER_URL}${user.profilePhoto}`
-                    : "https://cdn-icons-png.flaticon.com/512/149/149071.png"
-                }
-                roundedCircle
-                className="profile-img"
-              />
-
-              <span className="profile-name">
-                {user?.fullname}
-              </span>
-
-            </div>
-          )}
-
-          {/* BOOK BUTTON (patients and visitors only) */}
-          {(!isAuthenticated || role === "user") && (
-            <Link to="/book">
-              <Button variant="primary">
+          {/* RIGHT SIDE */}
+          <div className="nav-actions">
+            {/* BOOK BUTTON (users and visitors only) */}
+            {(!isAuthenticated || role === "user") && (
+              <Button as={Link} to="/book" variant="primary">
                 Book Appointment
               </Button>
-            </Link>
-          )}
-       
+            )}
 
-        </div>
+            {isAuthenticated ? (
+              <>
+                <Link to="/profile" className="profile-chip" title="My profile">
+                  <Avatar name={user?.fullname} photo={user?.profilePhoto} size={34} />
+                  <span className="profile-text">
+                    <span className="profile-name">{user?.fullname}</span>
+                    <span className="profile-role">{ROLE_LABEL[role] || role}</span>
+                  </span>
+                </Link>
+
+                <Button
+                  variant="link"
+                  className="logout-btn"
+                  onClick={handleLogout}
+                  title="Logout"
+                >
+                  <FiLogOut size={18} />
+                  <span className="d-xl-none ms-2">Logout</span>
+                </Button>
+              </>
+            ) : (
+              <Button as={NavLink} to="/login" variant="outline-primary">
+                Login
+              </Button>
+            )}
+          </div>
+        </Navbar.Collapse>
       </Container>
     </Navbar>
   );

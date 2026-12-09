@@ -1,33 +1,46 @@
 import { useEffect, useState } from "react";
-import { Badge, Card, Col, Container, Row, Spinner, Table } from "react-bootstrap";
+import { Col, Container, Row, Table } from "react-bootstrap";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
+import { FaCalendarDay, FaCalendarWeek, FaCircleCheck, FaRegClock, FaRegCalendarXmark } from "react-icons/fa6";
 import instance from "../components/axious";
+import { Avatar, EmptyState, PageHeader, PageLoader, StatCard } from "../components/ui";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
 const AppointmentTable = ({ items, emptyText }) =>
   items.length === 0 ? (
-    <p className="text-muted">{emptyText}</p>
+    <EmptyState icon={FaRegCalendarXmark} title={emptyText} />
   ) : (
-    <Table striped bordered hover responsive>
+    <Table hover responsive className="table-modern">
       <thead>
         <tr>
           <th>Date</th>
           <th>Slot</th>
           <th>User</th>
-          <th>Email</th>
         </tr>
       </thead>
       <tbody>
         {items.map((a) => (
           <tr key={a._id}>
-            <td>
-              {a.date} {a.date === today() && <Badge bg="success">Today</Badge>}
+            <td className="text-nowrap">
+              {a.date}{" "}
+              {a.date === today() && <span className="pill ms-1">Today</span>}
             </td>
-            <td>{a.slot}</td>
-            <td>{a.user?.fullname || "N/A"}</td>
-            <td>{a.user?.email || "N/A"}</td>
+            <td className="text-nowrap">
+              <span className="d-inline-flex align-items-center gap-2">
+                <FaRegClock className="text-muted" /> {a.slot}
+              </span>
+            </td>
+            <td>
+              <div className="d-flex align-items-center gap-2">
+                <Avatar name={a.user?.fullname} size={32} />
+                <div>
+                  <div className="fw-semibold">{a.user?.fullname || "N/A"}</div>
+                  <div className="small text-muted">{a.user?.email || "N/A"}</div>
+                </div>
+              </div>
+            </td>
           </tr>
         ))}
       </tbody>
@@ -50,11 +63,7 @@ const DoctorDashboard = () => {
   }, []);
 
   if (loading) {
-    return (
-      <div className="text-center mt-5">
-        <Spinner animation="border" />
-      </div>
-    );
+    return <PageLoader />;
   }
 
   const upcoming = appointments.filter((a) => a.date >= today());
@@ -62,46 +71,37 @@ const DoctorDashboard = () => {
   const doctor = appointments[0]?.doctor;
 
   return (
-    <Container className="mt-4 mb-5">
-      <h3 className="mb-1">Doctor Dashboard</h3>
-      <p className="text-muted mb-4">
-        Welcome, {user?.fullname}
-        {doctor && ` · ${doctor.department}`}
-      </p>
+    <>
+      <PageHeader
+        eyebrow={doctor ? doctor.department : "My schedule"}
+        title={`Welcome, ${user?.fullname || "Doctor"}`}
+        subtitle="Here are the appointments booked with you."
+      />
 
-      <Row className="mb-4">
-        <Col md={4} className="mb-3">
-          <Card className="shadow-sm text-center">
-            <Card.Body>
-              <h2>{upcoming.filter((a) => a.date === today()).length}</h2>
-              <div className="text-muted">Today</div>
-            </Card.Body>
-          </Card>
-        </Col>
-        <Col md={4} className="mb-3">
-          <Card className="shadow-sm text-center">
-            <Card.Body>
-              <h2>{upcoming.length}</h2>
-              <div className="text-muted">Upcoming</div>
-            </Card.Body>
-          </Card>
-        </Col>
-        <Col md={4} className="mb-3">
-          <Card className="shadow-sm text-center">
-            <Card.Body>
-              <h2>{past.length}</h2>
-              <div className="text-muted">Completed</div>
-            </Card.Body>
-          </Card>
-        </Col>
-      </Row>
+      <Container className="pb-5">
+        <Row className="g-3 mb-4">
+          <Col sm={4}>
+            <StatCard icon={FaCalendarDay} value={upcoming.filter((a) => a.date === today()).length} label="Today" />
+          </Col>
+          <Col sm={4}>
+            <StatCard icon={FaCalendarWeek} value={upcoming.length} label="Upcoming" />
+          </Col>
+          <Col sm={4}>
+            <StatCard icon={FaCircleCheck} value={past.length} label="Completed" />
+          </Col>
+        </Row>
 
-      <h5>Upcoming appointments</h5>
-      <AppointmentTable items={upcoming} emptyText="No upcoming appointments." />
+        <div className="surface mb-4">
+          <h5 className="p-3 mb-0 border-bottom">Upcoming appointments</h5>
+          <AppointmentTable items={upcoming} emptyText="No upcoming appointments" />
+        </div>
 
-      <h5 className="mt-4">Past appointments</h5>
-      <AppointmentTable items={past} emptyText="No past appointments." />
-    </Container>
+        <div className="surface">
+          <h5 className="p-3 mb-0 border-bottom">Past appointments</h5>
+          <AppointmentTable items={past} emptyText="No past appointments" />
+        </div>
+      </Container>
+    </>
   );
 };
 

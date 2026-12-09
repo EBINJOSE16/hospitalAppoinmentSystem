@@ -1,74 +1,78 @@
 import { Container, Row, Col } from "react-bootstrap";
+import { Link } from "react-router-dom";
 import { FaFacebookF, FaInstagram, FaTwitter } from "react-icons/fa";
 import { FaPhoneAlt, FaEnvelope, FaMapMarkerAlt, FaHospital } from "react-icons/fa";
 
+const linkStyle = { color: "#aab7bf", textDecoration: "none" };
+const social = {
+  width: 38,
+  height: 38,
+  borderRadius: "50%",
+  background: "rgba(255,255,255,0.08)",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+};
+
 const Footer = () => {
   return (
-    <footer className="bg-dark text-light pt-5 pb-3">
+    <footer style={{ background: "#10232c", color: "#dfe7eb" }} className="pt-5 pb-4 mt-5">
       <Container>
-
         <Row className="gy-4">
 
           {/* Logo + About */}
-          <Col md={3}>
-            <h5 className="fw-bold d-flex align-items-center">
+          <Col md={4}>
+            <h5 className="fw-bold d-flex align-items-center text-white">
               <FaHospital className="me-2" /> HealthCare
             </h5>
-            <p className="text-secondary">
-              Providing quality healthcare services with compassion and excellence since 1995.
+            <p style={{ color: "#aab7bf", maxWidth: 320 }}>
+              Find the right doctor and book an appointment in minutes, without the waiting room queue.
             </p>
           </Col>
 
           {/* Quick Links */}
-          <Col md={3}>
-            <h6 className="fw-semibold">Quick Links</h6>
-            <ul className="list-unstyled text-secondary">
-              <li className="mb-2">Home</li>
-              <li className="mb-2">Doctors</li>
-              <li className="mb-2">Departments</li>
-              <li className="mb-2">Book Appointment</li>
+          <Col sm={6} md={2}>
+            <h6 className="fw-semibold text-white mb-3">Quick Links</h6>
+            <ul className="list-unstyled">
+              <li className="mb-2"><Link to="/" style={linkStyle}>Home</Link></li>
+              <li className="mb-2"><Link to="/doctors" style={linkStyle}>Doctors</Link></li>
+              <li className="mb-2"><Link to="/departments" style={linkStyle}>Departments</Link></li>
+              <li className="mb-2"><Link to="/book" style={linkStyle}>Book Appointment</Link></li>
             </ul>
           </Col>
 
           {/* Contact Info */}
-          <Col md={3}>
-            <h6 className="fw-semibold">Contact Info</h6>
-            <p className="text-secondary mb-2">
-              <FaPhoneAlt className="me-2" /> +1 (555) 123-4567
+          <Col sm={6} md={3}>
+            <h6 className="fw-semibold text-white mb-3">Contact</h6>
+            <p className="mb-2" style={{ color: "#aab7bf" }}>
+              <FaPhoneAlt className="me-2" /> +91 98765 43210
             </p>
-            <p className="text-secondary mb-2">
-              <FaEnvelope className="me-2" /> info@healthcare.com
+            <p className="mb-2" style={{ color: "#aab7bf" }}>
+              <FaEnvelope className="me-2" /> support@healthcare.com
             </p>
-            <p className="text-secondary">
-              <FaMapMarkerAlt className="me-2" />
-              123 Medical Center Dr,<br />
-              New York, NY 10001
+            <p style={{ color: "#aab7bf" }}>
+              <FaMapMarkerAlt className="me-2" /> Calicut, Kerala
             </p>
           </Col>
 
           {/* Social Icons */}
           <Col md={3}>
-            <h6 className="fw-semibold">Follow Us</h6>
-            <div className="d-flex gap-3 mt-3">
-              <div className="bg-secondary rounded-circle d-flex align-items-center justify-content-center" style={{width: "40px", height: "40px"}}>
-                <FaFacebookF />
-              </div>
-              <div className="bg-secondary rounded-circle d-flex align-items-center justify-content-center" style={{width: "40px", height: "40px"}}>
-                <FaInstagram />
-              </div>
-              <div className="bg-secondary rounded-circle d-flex align-items-center justify-content-center" style={{width: "40px", height: "40px"}}>
-                <FaTwitter />
-              </div>
+            <h6 className="fw-semibold text-white mb-3">Follow Us</h6>
+            <div className="d-flex gap-2">
+              <span style={social}><FaFacebookF /></span>
+              <span style={social}><FaInstagram /></span>
+              <span style={social}><FaTwitter /></span>
             </div>
           </Col>
-
         </Row>
 
         {/* Bottom */}
-        <div className="border-top border-secondary mt-4 pt-3 text-center text-secondary">
-          © 2026 HealthCare Hospital. All rights reserved.
+        <div
+          className="mt-4 pt-3 text-center small"
+          style={{ borderTop: "1px solid rgba(255,255,255,0.1)", color: "#8798a2" }}
+        >
+          © {new Date().getFullYear()} HealthCare Hospital. All rights reserved.
         </div>
-
       </Container>
     </footer>
   );

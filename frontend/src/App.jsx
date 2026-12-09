@@ -1,6 +1,8 @@
 import "bootstrap/dist/css/bootstrap.min.css";
 import { Routes, Route, BrowserRouter } from "react-router-dom";
 import 'bootstrap-icons/font/bootstrap-icons.css';
+import "react-toastify/dist/ReactToastify.css";
+import "./index.css"; // theme: must load after Bootstrap
 
 import Home from "./pages/home";
 import Header from "./components/Header";
@@ -9,7 +11,6 @@ import Login from "./components/login";
 import Register from "./components/register";
 import Book from "./pages/Book";
 import { ToastContainer } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
 import Contact from "./pages/contact";
 import About from "./pages/about";
 import RegisterDoctor from "./pages/registerdoctor";
@@ -31,10 +32,11 @@ function App() {
   return (
     <BrowserRouter>
 
-      <ToastContainer />
+      <ToastContainer position="top-right" autoClose={3000} newestOnTop />
 
       <Header />
 
+      <main className="app-main">
       <Routes>
 
         <Route path="/" element={<Home />} />
@@ -91,7 +93,7 @@ function App() {
 
         <Route
           path="/departments"
-          element={<Department />}
+          element={<Department page />}
         />
 
         <Route
@@ -127,6 +129,7 @@ function App() {
           }
         />
       </Routes>
+      </main>
 
       <Footer />
 
