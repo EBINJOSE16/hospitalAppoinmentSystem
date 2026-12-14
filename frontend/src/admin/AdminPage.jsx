@@ -94,8 +94,9 @@ const RolePicker = ({ user, onPick, disabled }) => (
     <option value="user">User</option>
     <option value="doctor">Doctor</option>
     <option value="admin">Admin</option>
-    {/* only someone who already has a doctor profile can be a Doctor · Admin */}
-    {user.doctorProfile && <option value="doctor-admin">Doctor · Admin</option>}
+    {/* doctors become Doctor · Admin by picking Admin and keeping the "Keep as doctor too"
+        switch on; this option only shows someone who already is one */}
+    {roleKey(user) === "doctor-admin" && <option value="doctor-admin">Doctor · Admin</option>}
   </Form.Select>
 );
 
