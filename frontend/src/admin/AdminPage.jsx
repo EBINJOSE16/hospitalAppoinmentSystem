@@ -29,8 +29,9 @@ import {
   FaXmark,
   FaBell,
   FaCrown,
+  FaUmbrellaBeach,
 } from "react-icons/fa6";
-import { slots } from "../constants/slots";
+import { slots, leaveRange, todayLocal } from "../constants/slots";
 import { Avatar, EmptyState, PageHeader, PageLoader, StatCard } from "../components/ui";
 
 const API = "http://localhost:5000/api";
@@ -366,6 +367,13 @@ const AdminPage = () => {
   const pendingFor = (userId) => requests.pending.find((r) => r.user?._id === userId);
   const pendingCount = requests.pending.length;
 
+  // doctor leave (the server sends each doctor's upcoming leave, oldest first)
+  const today = todayLocal();
+  const leaveOn = (doctor, date) =>
+    (doctor?.leaves || []).find((l) => l.from <= date && date <= l.to) || null;
+  const doctorById = (id) => doctors.find((d) => d._id === id);
+  const onLeaveToday = doctors.filter((d) => leaveOn(d, today));
+
   const deleteLabel = { user: "user", doctor: "doctor profile", appointment: "appointment" }[deleteType] || deleteType;
 
   // explanation shown in the role-change confirmation
@@ -521,6 +529,16 @@ const AdminPage = () => {
                 </small>
               </div>
 
+              {onLeaveToday.length > 0 && (
+                <div className="leave-today-banner" role="status">
+                  <FaUmbrellaBeach />
+                  <span>
+                    <strong>On leave today:</strong>{" "}
+                    {onLeaveToday.map((d) => `Dr. ${d.name}`).join(", ")}
+                  </span>
+                </div>
+              )}
+
               {shownDoctors.length === 0 ? (
                 <EmptyState icon={FaUserDoctor} title={doctorQuery ? "No doctors match your search" : "No doctors yet"} />
               ) : (
@@ -531,12 +549,16 @@ const AdminPage = () => {
                       <th>Login</th>
                       <th>Role</th>
                       <th>Status</th>
+                      <th>Leave</th>
                       <th className="text-end">Action</th>
                     </tr>
                   </thead>
 
                   <tbody>
                     {shownDoctors.map((d) => {
+                      const leaves = d.leaves || [];
+                      const current = leaveOn(d, today);
+                      const later = leaves.filter((l) => l !== current);
                       const login = doctorLogin(d._id);
                       const active = login?.status !== false;
                       const waiting = login && pendingFor(login._id);
@@ -587,6 +609,26 @@ const AdminPage = () => {
                               <StatusSwitch user={login} onToggle={toggleStatus} />
                             ) : (
                               <span className="small text-muted">No login</span>
+                            )}
+                          </td>
+                          <td className="leave-cell">
+                            {leaves.length === 0 ? (
+                              <span className="text-muted">—</span>
+                            ) : (
+                              <>
+                                {current && (
+                                  <div className="mb-1">
+                                    <span className="pill pill-leave">
+                                      <FaUmbrellaBeach /> On leave
+                                      {current.to !== today ? ` until ${leaveRange({ from: current.to, to: current.to })}` : " today"}
+                                    </span>
+                                  </div>
+                                )}
+                                {later.slice(0, 2).map((l) => (
+                                  <div key={l._id} className="text-nowrap">{leaveRange(l)}</div>
+                                ))}
+                                {later.length > 2 && <div className="more">+{later.length - 2} more</div>}
+                              </>
                             )}
                           </td>
                           <td className="text-end">
@@ -797,7 +839,17 @@ const AdminPage = () => {
                           <div>Dr. {a.doctor?.name || "N/A"}</div>
                           <div className="small text-muted">{a.doctor?.department || "N/A"}</div>
                         </td>
-                        <td className="text-nowrap">{a.date}</td>
+                        <td className="text-nowrap">
+                          {a.date}
+                          {/* booked before the doctor marked leave: may need moving */}
+                          {leaveOn(doctorById(a.doctor?._id), a.date) && (
+                            <div>
+                              <span className="pill pill-leave mt-1" title="The doctor is on leave this day. You may want to move this appointment.">
+                                <FaUmbrellaBeach /> Doctor on leave
+                              </span>
+                            </div>
+                          )}
+                        </td>
                         <td className="text-nowrap">
                           <span className="pill"><FaRegClock /> {a.slot}</span>
                         </td>

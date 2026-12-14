@@ -508,3 +508,31 @@ h1, h2, h3, h4, h5, h6,
   border-radius: 12px;
   font-family: var(--bs-body-font-family);
 }
+
+/* ---------- doctor leave (admin panel) ---------- */
+.pill-leave {
+  color: #9c4f00;
+  background: #fff4e6;
+}
+
+.leave-cell {
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.leave-cell .more {
+  color: var(--hc-muted);
+}
+
+.leave-today-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 1rem 1rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 10px;
+  background: #fff4e6;
+  border: 1px solid #ffd8a8;
+  color: #7a3e00;
+  font-size: 0.9rem;
+}
