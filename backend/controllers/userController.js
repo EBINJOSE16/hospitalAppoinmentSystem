@@ -85,10 +85,14 @@ exports.userLogin = async (req, res) => {
       });
     }
 
+    // how long a login lasts: SESSION_DAYS in config.env, 7 days if not set
+    const sessionDays = Number(process.env.SESSION_DAYS) > 0 ? Number(process.env.SESSION_DAYS) : 7;
+    const sessionMs = sessionDays * 24 * 60 * 60 * 1000;
+
     const token = jwt.sign(
       { userId: user._id, role: user.role },
       process.env.JWT_SECRET_KEY,
-      { expiresIn: "30m" }
+      { expiresIn: Math.floor(sessionMs / 1000) }
     );
 
     const userObject = user.toObject();
@@ -99,7 +103,7 @@ exports.userLogin = async (req, res) => {
       sameSite: "lax",
       secure: false,
       path: "/",
-      maxAge: 30 * 60 * 1000,
+      maxAge: sessionMs,
     });
 
     res.status(200).json({

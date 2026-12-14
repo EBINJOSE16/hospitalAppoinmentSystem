@@ -7,7 +7,7 @@ const instance = axios.create({
 
 // The server ends a login when:
 //  - ACCOUNT_INACTIVE: an admin deactivated this account while it was logged in
-//  - SESSION_EXPIRED:  the login cookie ran out (logins last 30 minutes) or is invalid
+//  - SESSION_EXPIRED:  the login ran out (logins last 7 days by default) or is invalid
 // In both cases the saved login is cleared and the person is sent to the login page,
 // instead of pages staying "logged in" and failing to load their data.
 const LOGOUT_CODES = ["ACCOUNT_INACTIVE", "SESSION_EXPIRED"];
