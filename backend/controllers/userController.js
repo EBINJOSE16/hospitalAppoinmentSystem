@@ -305,15 +305,20 @@ exports.changeUserRole = async (req, res) => {
     const keepDoctor = role === "doctor-admin";
 
     // the doctor profile to keep or link (an existing link is reused)
-    const profileId = doctorId || (keepDoctor || role === "doctor" ? user.doctorProfile : null);
+    // only someone who already has a doctor profile can be a Doctor · Admin
+    if (keepDoctor && !user.doctorProfile) {
+      return res.status(400).json({
+        success: false,
+        message: "Only doctors can be made Doctor · Admin",
+      });
+    }
+
+    // the doctor profile to keep (Doctor · Admin keeps their own) or link (new doctor)
+    const profileId = keepDoctor
+      ? user.doctorProfile
+      : doctorId || (role === "doctor" ? user.doctorProfile : null);
 
     if (wantsAdmin && user.role !== "admin" && !req.isSuperAdmin) {
-      if (keepDoctor && !user.doctorProfile) {
-        return res.status(400).json({
-          success: false,
-          message: "Make them a doctor first, then ask for admin access",
-        });
-      }
       await requestAdmin(req, user, keepDoctor);
       return res.status(202).json({
         success: true,

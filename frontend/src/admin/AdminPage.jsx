@@ -94,7 +94,8 @@ const RolePicker = ({ user, onPick, disabled }) => (
     <option value="user">User</option>
     <option value="doctor">Doctor</option>
     <option value="admin">Admin</option>
-    <option value="doctor-admin">Doctor · Admin</option>
+    {/* only someone who already has a doctor profile can be a Doctor · Admin */}
+    {user.doctorProfile && <option value="doctor-admin">Doctor · Admin</option>}
   </Form.Select>
 );
 
@@ -1078,8 +1079,7 @@ const AdminPage = () => {
                   />
                 )}
 
-              {(roleChange.role === "doctor" || roleChange.role === "doctor-admin") &&
-                !roleChange.user.doctorProfile && (
+              {roleChange.role === "doctor" && !roleChange.user.doctorProfile && (
                 <Form.Group controlId="role-doctor-profile">
                   <Form.Label>Doctor profile</Form.Label>
                   <Form.Select
@@ -1107,9 +1107,7 @@ const AdminPage = () => {
                 variant="primary"
                 disabled={
                   saving ||
-                  ((roleChange.role === "doctor" || roleChange.role === "doctor-admin") &&
-                    !roleChange.user.doctorProfile &&
-                    !roleChange.doctorId)
+                  (roleChange.role === "doctor" && !roleChange.user.doctorProfile && !roleChange.doctorId)
                 }
               >
                 {saving
