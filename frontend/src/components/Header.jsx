@@ -97,8 +97,8 @@ const Header = () => {
               Contact
             </Nav.Link>
 
-            {/* USER: MY APPOINTMENTS */}
-            {isAuthenticated && role === "user" && (
+            {/* MY APPOINTMENTS (anyone can book, so anyone logged in has bookings) */}
+            {isAuthenticated && (
               <Nav.Link as={NavLink} to="/appointments">
                 My Appointments
               </Nav.Link>
@@ -126,12 +126,10 @@ const Header = () => {
 
           {/* RIGHT SIDE */}
           <div className="nav-actions">
-            {/* BOOK BUTTON (users and visitors only) */}
-            {(!isAuthenticated || role === "user") && (
-              <Button as={Link} to="/book" variant="primary">
-                Book Appointment
-              </Button>
-            )}
+            {/* BOOK BUTTON (everyone) */}
+            <Button as={Link} to="/book" variant="primary" className="book-btn">
+              Book<span className="book-btn-long"> Appointment</span>
+            </Button>
 
             {approvals.isSuperAdmin && (
               <Link

@@ -82,9 +82,16 @@ const Book = () => {
   useEffect(() => {
     axios
       .get("http://localhost:5000/api/doctors")
-      .then((res) => setDoctors(res.data.doctors || []))
+      // a doctor can't book with themselves, so leave their own profile out
+      .then((res) =>
+        setDoctors(
+          (res.data.doctors || []).filter(
+            (d) => !(user?.role === "doctor" && user?.doctorProfile === d._id)
+          )
+        )
+      )
       .catch((err) => console.log(err));
-  }, []);
+  }, [user?.role, user?.doctorProfile]);
 
   // AUTO SELECT DOCTOR
   useEffect(() => {

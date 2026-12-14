@@ -20,7 +20,7 @@ const DoctorDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const { isAuthenticated, user } = useSelector(
+  const { isAuthenticated } = useSelector(
     (state) => state.user || {}
   );
 
@@ -42,8 +42,6 @@ const DoctorDetails = () => {
 
     fetchDoctor();
   }, [id]);
-
-  const canBook = !isAuthenticated || user?.role === "user";
 
   const handleBooking = () => {
     if (!isAuthenticated) {
@@ -117,11 +115,9 @@ const DoctorDetails = () => {
                 ))}
               </Row>
 
-              {canBook && (
-                <Button variant="primary" size="lg" className="px-5" onClick={handleBooking}>
-                  Book Appointment
-                </Button>
-              )}
+              <Button variant="primary" size="lg" className="px-5" onClick={handleBooking}>
+                Book Appointment
+              </Button>
             </div>
           </Col>
         </Row>

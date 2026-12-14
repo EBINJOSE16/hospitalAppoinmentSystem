@@ -5,19 +5,30 @@ const instance = axios.create({
   withCredentials: true,
 });
 
-// If the admin deactivated this account while it was logged in, the server
-// answers ACCOUNT_INACTIVE: clear the saved login and go back to the login page.
-instance.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    if (error?.response?.data?.code === "ACCOUNT_INACTIVE") {
-      localStorage.removeItem("user");
-      localStorage.removeItem("isAuthenticated");
-      sessionStorage.setItem("loginMessage", error.response.data.message);
+// The server ends a login when:
+//  - ACCOUNT_INACTIVE: an admin deactivated this account while it was logged in
+//  - SESSION_EXPIRED:  the login cookie ran out (logins last 30 minutes) or is invalid
+// In both cases the saved login is cleared and the person is sent to the login page,
+// instead of pages staying "logged in" and failing to load their data.
+const LOGOUT_CODES = ["ACCOUNT_INACTIVE", "SESSION_EXPIRED"];
+
+const handleAuthError = (error) => {
+  const data = error?.response?.data;
+  const wasLoggedIn = localStorage.getItem("isAuthenticated") === "true";
+
+  if (LOGOUT_CODES.includes(data?.code) && wasLoggedIn) {
+    localStorage.removeItem("user");
+    localStorage.removeItem("isAuthenticated");
+    sessionStorage.setItem("loginMessage", data.message);
+    if (window.location.pathname !== "/login") {
       window.location.href = "/login";
     }
-    return Promise.reject(error);
   }
-);
+  return Promise.reject(error);
+};
+
+instance.interceptors.response.use((response) => response, handleAuthError);
+// some pages (e.g. the Admin Panel) call axios directly, so cover those too
+axios.interceptors.response.use((response) => response, handleAuthError);
 
 export default instance;

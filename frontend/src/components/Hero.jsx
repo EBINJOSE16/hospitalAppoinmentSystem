@@ -6,7 +6,8 @@ import { homePathFor } from "./RoleRoute";
 
 const Hero = () => {
   const { isAuthenticated, user } = useSelector((state) => state.user || {});
-  const canBook = !isAuthenticated || user?.role === "user";
+  // everyone can book; doctors and admins also get a shortcut to their dashboard
+  const hasDashboard = isAuthenticated && (user?.role === "doctor" || user?.role === "admin");
 
   return (
     <section className="hero">
@@ -23,19 +24,19 @@ const Hero = () => {
             </p>
 
             <div className="d-flex flex-wrap gap-2 mb-4">
-              {canBook ? (
-                <Button as={Link} to="/book" size="lg">
-                  <FaCalendarCheck className="me-2" />
-                  Book Appointment
-                </Button>
-              ) : (
-                <Button as={Link} to={homePathFor(user?.role)} size="lg">
+              <Button as={Link} to="/book" size="lg">
+                <FaCalendarCheck className="me-2" />
+                Book Appointment
+              </Button>
+              {hasDashboard ? (
+                <Button as={Link} to={homePathFor(user?.role)} size="lg" variant="outline-primary">
                   Go to my dashboard
                 </Button>
+              ) : (
+                <Button as={Link} to="/doctors" size="lg" variant="outline-primary">
+                  Find a Doctor
+                </Button>
               )}
-              <Button as={Link} to="/doctors" size="lg" variant="outline-primary">
-                Find a Doctor
-              </Button>
             </div>
 
             <div className="hero-points">

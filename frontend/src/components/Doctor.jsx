@@ -10,14 +10,11 @@ const Doctor = ({ doctor }) => {
 
   const navigate = useNavigate();
 
-  const { isAuthenticated, user } = useSelector(
+  const { isAuthenticated } = useSelector(
     (state) => state.user || {}
   );
 
   if (!doctor) return null;
-
-  // only visitors and users book appointments
-  const canBook = !isAuthenticated || user?.role === "user";
 
   const handleBooking = () => {
 
@@ -61,15 +58,12 @@ const Doctor = ({ doctor }) => {
           </div>
 
           <div className="doctor-actions">
-            {canBook ? (
-              <Button variant="primary" className="w-100" onClick={handleBooking}>
-                Book Appointment
-              </Button>
-            ) : (
-              <Button as={Link} to={`/doctor/${doctor?._id}`} variant="outline-primary" className="w-100">
-                View Profile
-              </Button>
-            )}
+            <Button variant="primary" className="w-100" onClick={handleBooking}>
+              Book Appointment
+            </Button>
+            <Button as={Link} to={`/doctor/${doctor?._id}`} variant="link" size="sm" className="w-100 mt-1">
+              View Profile
+            </Button>
           </div>
         </div>
       </div>

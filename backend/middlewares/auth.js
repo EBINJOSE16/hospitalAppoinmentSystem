@@ -9,7 +9,8 @@ exports.userAuthenticate = async (req, res, next) => {
     if (!token) {
       return res.status(401).json({
         success: false,
-        message: "Token not found",
+        code: "SESSION_EXPIRED",
+        message: "Your session has expired. Please log in again.",
       });
     }
 
@@ -25,7 +26,8 @@ exports.userAuthenticate = async (req, res, next) => {
     if (!user) {
       return res.status(401).json({
         success: false,
-        message: "Account no longer exists",
+        code: "SESSION_EXPIRED",
+        message: "This account no longer exists.",
       });
     }
 
@@ -45,11 +47,10 @@ exports.userAuthenticate = async (req, res, next) => {
 
   } catch (error) {
 
-    console.log(error);
-
     return res.status(401).json({
       success: false,
-      message: "Invalid token",
+      code: "SESSION_EXPIRED",
+      message: "Your session has expired. Please log in again.",
     });
 
   }

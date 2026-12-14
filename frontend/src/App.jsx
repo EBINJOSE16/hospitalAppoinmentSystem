@@ -45,22 +45,22 @@ function App() {
 
         <Route path="/register" element={<Register />} />
 
-        {/* PATIENT-ONLY BOOK ROUTES */}
+        {/* BOOKING: any logged-in account (user, doctor or admin) */}
         <Route
           path="/book"
           element={
-            <RoleRoute roles={["user"]}>
+            <ProtectedRoute>
               <Book />
-            </RoleRoute>
+            </ProtectedRoute>
           }
         />
 
         <Route
           path="/book/:id"
           element={
-            <RoleRoute roles={["user"]}>
+            <ProtectedRoute>
               <Book />
-            </RoleRoute>
+            </ProtectedRoute>
           }
         />
 
@@ -113,9 +113,9 @@ function App() {
         <Route
           path="/appointments"
           element={
-            <RoleRoute roles={["user"]}>
+            <ProtectedRoute>
               <Appointments />
-            </RoleRoute>
+            </ProtectedRoute>
           }
         />
 

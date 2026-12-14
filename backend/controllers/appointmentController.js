@@ -8,6 +8,17 @@ exports.addAppointment = async (req, res) => {
 
     const { doctorId, date, slot } = req.body;
 
+    // anyone can book, but a doctor can't book an appointment with themselves
+    if (req.userRole === "doctor") {
+      const me = await User.findById(req.userId).select("doctorProfile");
+      if (me?.doctorProfile && me.doctorProfile.toString() === String(doctorId)) {
+        return res.status(400).json({
+          success: false,
+          message: "You can't book an appointment with yourself",
+        });
+      }
+    }
+
     // CHECK SLOT ALREADY BOOKED
     const existingAppointment = await Appointment.findOne({
       doctor: doctorId,
