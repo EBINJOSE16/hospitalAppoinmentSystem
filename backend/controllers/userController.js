@@ -158,15 +158,19 @@ const manageError = (req, target) => {
   return null;
 };
 
-// Files a "make admin" request (or returns the one already waiting)
-const requestAdmin = async (req, target) => {
+// Files a "make admin" request (or updates the one already waiting)
+const requestAdmin = async (req, target, keepDoctor = false) => {
   const existing = await RoleRequest.findOne({ user: target._id, status: "pending" });
-  if (existing) return existing;
+  if (existing) {
+    existing.keepDoctor = keepDoctor;
+    return existing.save();
+  }
   return RoleRequest.create({
     user: target._id,
     requestedBy: req.userId,
     fromRole: target.role,
     toRole: "admin",
+    keepDoctor,
   });
 };
 
@@ -260,12 +264,14 @@ exports.updateUserStatus = async (req, res) => {
 
 // CHANGE ROLE
 // Making someone an admin needs the super admin: other admins only file a request.
+// role "doctor-admin" = admin access while keeping a doctor profile (stored as
+// role "admin" with doctorProfile set).
 exports.changeUserRole = async (req, res) => {
   try {
     const { userId } = req.params;
     const { role, doctorId } = req.body;
 
-    const allowedRoles = ["user", "doctor", "admin"];
+    const allowedRoles = ["user", "doctor", "admin", "doctor-admin"];
 
     if (!allowedRoles.includes(role)) {
       return res.status(400).json({
@@ -295,18 +301,30 @@ exports.changeUserRole = async (req, res) => {
       return res.status(403).json({ success: false, message: blocked });
     }
 
-    if (role === "admin" && user.role !== "admin" && !req.isSuperAdmin) {
-      await requestAdmin(req, user);
+    const wantsAdmin = role === "admin" || role === "doctor-admin";
+    const keepDoctor = role === "doctor-admin";
+
+    // the doctor profile to keep or link (an existing link is reused)
+    const profileId = doctorId || (keepDoctor || role === "doctor" ? user.doctorProfile : null);
+
+    if (wantsAdmin && user.role !== "admin" && !req.isSuperAdmin) {
+      if (keepDoctor && !user.doctorProfile) {
+        return res.status(400).json({
+          success: false,
+          message: "Make them a doctor first, then ask for admin access",
+        });
+      }
+      await requestAdmin(req, user, keepDoctor);
       return res.status(202).json({
         success: true,
         pending: true,
-        message: `Request sent: the super admin must approve making ${user.fullname} an admin`,
+        message: `Request sent: the super admin must approve making ${user.fullname} ${keepDoctor ? "a doctor-admin" : "an admin"}`,
       });
     }
 
     // A doctor login must be linked to a doctor profile
-    if (role === "doctor") {
-      const doctor = doctorId ? await Doctor.findById(doctorId) : null;
+    if (role === "doctor" || keepDoctor) {
+      const doctor = profileId ? await Doctor.findById(profileId) : null;
       if (!doctor) {
         return res.status(400).json({
           success: false,
@@ -318,14 +336,14 @@ exports.changeUserRole = async (req, res) => {
       user.doctorProfile = undefined;
     }
 
-    user.role = role;
+    user.role = wantsAdmin ? "admin" : role;
     await user.save();
 
     // a direct change settles any request that was waiting for this person
     await RoleRequest.updateMany(
       { user: user._id, status: "pending" },
       {
-        status: role === "admin" ? "approved" : "rejected",
+        status: wantsAdmin ? "approved" : "rejected",
         decidedBy: req.userId,
         decidedAt: new Date(),
       }
@@ -336,7 +354,7 @@ exports.changeUserRole = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      message: `User role updated to ${role}`,
+      message: `User role updated to ${keepDoctor ? "doctor and admin" : role}`,
       user: userObject,
     });
 
@@ -469,7 +487,8 @@ exports.decideRoleRequest = async (req, res) => {
         request.status = "rejected";
       } else {
         user.role = "admin";
-        user.doctorProfile = undefined;
+        // keep the doctor profile only when asked ("Doctor · Admin")
+        if (!(request.keepDoctor && user.doctorProfile)) user.doctorProfile = undefined;
         await user.save();
         request.status = "approved";
       }
@@ -486,7 +505,7 @@ exports.decideRoleRequest = async (req, res) => {
       message: !user
         ? "That account no longer exists, so the request was closed"
         : action === "approve"
-          ? `${user.fullname} is now an admin`
+          ? `${user.fullname} is now ${user.doctorProfile ? "a doctor and an admin" : "an admin"}`
           : `Request for ${user.fullname} rejected`,
     });
   } catch (error) {

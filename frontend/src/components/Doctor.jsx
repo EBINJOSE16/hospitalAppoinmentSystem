@@ -49,9 +49,11 @@ const Doctor = ({ doctor }) => {
             Dr. {doctor?.name || "Unknown Doctor"}
           </Link>
 
-          <div className="mb-2">
-            <RatingLine avg={doctor?.ratingAvg} count={doctor?.ratingCount} size={12} />
-          </div>
+          {doctor?.ratingCount > 0 && (
+            <div className="mb-2">
+              <RatingLine avg={doctor.ratingAvg} count={doctor.ratingCount} size={12} />
+            </div>
+          )}
 
           <div className="doctor-meta">
             {doctor?.qualification && (

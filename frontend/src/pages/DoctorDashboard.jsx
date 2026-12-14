@@ -255,7 +255,7 @@ const DoctorDashboard = () => {
             <StatCard
               icon={FaStar}
               value={doctor?.ratingCount ? Number(doctor.ratingAvg).toFixed(1) : "—"}
-              label={doctor?.ratingCount ? `Rating (${doctor.ratingCount} review${doctor.ratingCount === 1 ? "" : "s"})` : "No reviews yet"}
+              label={doctor?.ratingCount ? `Rating (${doctor.ratingCount} review${doctor.ratingCount === 1 ? "" : "s"})` : "Rating"}
             />
           </Col>
         </Row>
@@ -284,12 +284,10 @@ const DoctorDashboard = () => {
           <AppointmentTable items={history} emptyText="No completed or cancelled appointments yet" actions={historyActions} />
         </div>
 
+        {reviews.length > 0 && (
         <div className="surface p-4">
           <h5 className="mb-1">What users say</h5>
-          {reviews.length === 0 ? (
-            <p className="text-muted mb-0">No reviews yet. Users can rate you after a completed visit.</p>
-          ) : (
-            reviews.map((r) => (
+          {reviews.map((r) => (
               <div key={r._id} className="review-item">
                 <div className="d-flex justify-content-between align-items-center">
                   <span className="fw-semibold">{r.userName}</span>
@@ -298,9 +296,9 @@ const DoctorDashboard = () => {
                 <Stars value={r.rating} />
                 {r.comment && <p className="mb-0 mt-1">{r.comment}</p>}
               </div>
-            ))
-          )}
+            ))}
         </div>
+        )}
       </Container>
 
       {/* COMPLETE VISIT / CONSULTATION NOTES */}

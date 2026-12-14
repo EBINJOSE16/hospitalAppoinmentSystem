@@ -92,12 +92,12 @@ const Book = () => {
       .then((res) =>
         setDoctors(
           (res.data.doctors || []).filter(
-            (d) => !(user?.role === "doctor" && user?.doctorProfile === d._id)
+            (d) => !(user?.doctorProfile && user.doctorProfile === d._id)
           )
         )
       )
       .catch((err) => console.log(err));
-  }, [user?.role, user?.doctorProfile]);
+  }, [user?.doctorProfile]);
 
   // AUTO SELECT DOCTOR
   useEffect(() => {

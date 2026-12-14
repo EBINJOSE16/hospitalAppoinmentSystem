@@ -123,12 +123,12 @@ const DoctorDetails = () => {
           <Col md={7}>
             <div className="p-4 p-lg-5">
               <span className="pill mb-2">{doctor?.department}</span>
-              <h1 className="h2 mb-1">Dr. {doctor?.name}</h1>
-              <div className="mb-4">
+              <h1 className={`h2 ${doctor?.ratingCount ? "mb-1" : "mb-4"}`}>Dr. {doctor?.name}</h1>
+              {doctor?.ratingCount > 0 && <div className="mb-4">
                 <a href="#reviews" className="text-decoration-none">
                   <RatingLine avg={doctor?.ratingAvg} count={doctor?.ratingCount} size={15} />
                 </a>
-              </div>
+              </div>}
 
               <Row className="g-3 mb-4">
                 {facts.map(({ icon: Icon, label, value }) => (
@@ -155,17 +155,13 @@ const DoctorDetails = () => {
       </div>
 
       {/* REVIEWS */}
+      {reviews.length > 0 && (
       <div id="reviews" className="surface p-4 mt-4">
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
           <h5 className="mb-0">Reviews</h5>
           <RatingLine avg={doctor?.ratingAvg} count={doctor?.ratingCount} />
         </div>
-        {reviews.length === 0 ? (
-          <p className="text-muted mb-0">
-            No reviews yet. Users can rate Dr. {doctor?.name} after a completed visit.
-          </p>
-        ) : (
-          reviews.map((r) => (
+        {reviews.map((r) => (
             <div key={r._id} className="review-item">
               <div className="d-flex justify-content-between align-items-center gap-2">
                 <div className="d-flex align-items-center gap-2">
@@ -193,9 +189,9 @@ const DoctorDetails = () => {
               <div className="mt-1"><Stars value={r.rating} /></div>
               {r.comment && <p className="mb-0 mt-1">{r.comment}</p>}
             </div>
-          ))
-        )}
+          ))}
       </div>
+      )}
 
       <Modal show={!!deleting} onHide={() => setDeleting(null)} centered>
         <Modal.Header closeButton>

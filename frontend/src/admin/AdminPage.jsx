@@ -40,7 +40,8 @@ import { Avatar, EmptyState, PageHeader, PageLoader, StatCard } from "../compone
 const API = "http://localhost:5000/api";
 const withCookie = { withCredentials: true };
 
-const ROLE_LABEL = { user: "User", doctor: "Doctor", admin: "Admin" };
+import { ROLE_LABEL, roleKey, withArticle } from "../constants/roles";
+import ProfileModal from "./ProfileModal";
 
 // tell the header to refresh its approvals badge
 export const announceRequestsChanged = () =>
@@ -84,7 +85,7 @@ const StatusSwitch = ({ user, disabled, onToggle }) => {
 const RolePicker = ({ user, onPick, disabled }) => (
   <Form.Select
     size="sm"
-    value={user.role}
+    value={roleKey(user)}
     disabled={disabled}
     onChange={(e) => onPick(user, e.target.value)}
     aria-label={`Role of ${user.fullname}`}
@@ -93,6 +94,7 @@ const RolePicker = ({ user, onPick, disabled }) => (
     <option value="user">User</option>
     <option value="doctor">Doctor</option>
     <option value="admin">Admin</option>
+    <option value="doctor-admin">Doctor · Admin</option>
   </Form.Select>
 );
 
@@ -126,6 +128,7 @@ const AdminPage = () => {
   const [reviews, setReviews] = useState([]);
   const [reviewQuery, setReviewQuery] = useState("");
   const [deletingReview, setDeletingReview] = useState(null); // review waiting for confirmation
+  const [viewing, setViewing] = useState(null); // profile popup: { user, doctor }
   const [requests, setRequests] = useState({ pending: [], recent: [] });
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [meId, setMeId] = useState(null);
@@ -193,8 +196,11 @@ const AdminPage = () => {
     toast.error(error.response?.data?.message || fallback);
 
   // ================= ROLE CHANGE (always confirmed first) =================
+  // role keys: "user" | "doctor" | "admin" | "doctor-admin" (see constants/roles)
   const askRoleChange = (u, role) => {
-    if (role === u.role) return;
+    if (role === roleKey(u)) return;
+    // a doctor made admin keeps doctor access by default (senior doctor with admin access)
+    if (role === "admin" && roleKey(u) === "doctor") role = "doctor-admin";
     setRoleChange({ user: u, role, doctorId: "" });
   };
 
@@ -211,7 +217,7 @@ const AdminPage = () => {
       if (status === 202 || data.pending) {
         toast.info(data.message);
       } else {
-        toast.success(`${u.fullname} is now ${ROLE_LABEL[role] === "Admin" ? "an" : "a"} ${ROLE_LABEL[role]}`);
+        toast.success(`${u.fullname} is now ${withArticle(role)}`);
       }
       setRoleChange(null);
       fetchData();
@@ -223,9 +229,13 @@ const AdminPage = () => {
     }
   };
 
-  // the doctor login (role "doctor") linked to a doctor profile, if any
+  // the login linked to a doctor profile (a doctor, or a "Doctor · Admin"), if any
   const doctorLogin = (doctorId) =>
-    users.find((u) => u.role === "doctor" && u.doctorProfile === doctorId);
+    users.find((u) => (u.role === "doctor" || u.role === "admin") && u.doctorProfile === doctorId);
+
+  // open someone's profile popup (with their doctor profile, if they have one)
+  const openProfile = (u) =>
+    setViewing({ user: u, doctor: doctors.find((d) => d._id === u.doctorProfile) || null });
 
   // ================= ACTIVE / INACTIVE =================
   const toggleStatus = async (u) => {
@@ -406,16 +416,28 @@ const AdminPage = () => {
   const roleChangeNote = () => {
     if (!roleChange) return null;
     const { user: u, role } = roleChange;
+    const from = roleKey(u);
+    if ((role === "admin" || role === "doctor-admin") && from !== "admin" && from !== "doctor-admin" && !isSuperAdmin) {
+      return `This sends a request to the super admin. ${u.fullname} stays ${withArticle(from)} until it is approved.`;
+    }
+    if (role === "doctor-admin") {
+      return from === "admin"
+        ? `${u.fullname} keeps admin access and also gets My Schedule for the chosen doctor profile.`
+        : `${u.fullname} gets full admin access and stays a doctor: patients can still book them and they keep My Schedule.`;
+    }
     if (role === "admin") {
-      return isSuperAdmin
-        ? `${u.fullname} will get full admin access to this panel.`
-        : `This sends a request to the super admin. ${u.fullname} stays a ${ROLE_LABEL[u.role]} until it is approved.`;
+      return from === "doctor-admin"
+        ? `${u.fullname} keeps admin access but loses My Schedule. The doctor profile stays and can still be booked.`
+        : `${u.fullname} will get full admin access to this panel.`;
     }
     if (role === "doctor") {
-      return `${u.fullname} will see the chosen doctor profile's appointments in My Schedule.`;
+      return from === "doctor-admin"
+        ? `${u.fullname} loses admin access and stays a doctor.`
+        : `${u.fullname} will see the chosen doctor profile's appointments in My Schedule.`;
     }
-    if (u.role === "admin") return `${u.fullname} will lose admin access.`;
-    if (u.role === "doctor") return `${u.fullname} will no longer see My Schedule. The doctor profile stays and can still be booked.`;
+    if (from === "doctor-admin") return `${u.fullname} will lose both admin access and My Schedule.`;
+    if (from === "admin") return `${u.fullname} will lose admin access.`;
+    if (from === "doctor") return `${u.fullname} will no longer see My Schedule. The doctor profile stays and can still be booked.`;
     return null;
   };
 
@@ -512,7 +534,9 @@ const AdminPage = () => {
                             <div className="d-flex align-items-center gap-2">
                               <Avatar name={u.fullname} photo={u.profilePhoto} size={36} />
                               <div className="min-w-0">
-                                <div className="fw-semibold">{u.fullname}</div>
+                                <button type="button" className="name-link" onClick={() => openProfile(u)} title="View profile">
+                                  {u.fullname}
+                                </button>
                                 <div className="small text-muted">{u.email}</div>
                               </div>
                             </div>
@@ -595,7 +619,14 @@ const AdminPage = () => {
                             <div className="d-flex align-items-center gap-2">
                               <Avatar name={d.name} photo={d.photo} size={36} />
                               <div>
-                                <div className="fw-semibold">Dr. {d.name}</div>
+                                <button
+                                  type="button"
+                                  className="name-link"
+                                  onClick={() => setViewing({ doctor: d, user: login || null })}
+                                  title="View profile"
+                                >
+                                  Dr. {d.name}
+                                </button>
                                 <div className="small text-muted">{d.department}</div>
                                 <RatingLine avg={d.ratingAvg} count={d.ratingCount} size={11} />
                               </div>
@@ -620,7 +651,11 @@ const AdminPage = () => {
                           <td>
                             {login ? (
                               <>
-                                <RolePicker user={login} onPick={askRoleChange} />
+                                <RolePicker
+                                  user={login}
+                                  onPick={askRoleChange}
+                                  disabled={login.role === "admin" && !isSuperAdmin}
+                                />
                                 {waiting && (
                                   <div className="small text-warning-emphasis mt-1">
                                     <FaRegClock className="me-1" /> Admin request pending
@@ -706,7 +741,9 @@ const AdminPage = () => {
                             <Avatar name={a.fullname} photo={a.profilePhoto} size={36} />
                             <div className="min-w-0">
                               <div className="fw-semibold d-flex align-items-center gap-2">
-                                {a.fullname}
+                                <button type="button" className="name-link" onClick={() => openProfile(a)} title="View profile">
+                                  {a.fullname}
+                                </button>
                                 {isSelf && <span className="pill pill-muted">You</span>}
                               </div>
                               <div className="small text-muted">{a.email}</div>
@@ -716,6 +753,11 @@ const AdminPage = () => {
                         <td>
                           {a.isSuperAdmin ? (
                             <span className="pill pill-gold"><FaCrown /> Super admin</span>
+                          ) : isSuperAdmin && !isSelf ? (
+                            // super admin: switch between Admin and Doctor · Admin (or remove)
+                            <RolePicker user={a} onPick={askRoleChange} />
+                          ) : roleKey(a) === "doctor-admin" ? (
+                            <span className="pill" title="Admin who is also a doctor"><FaUserDoctor /> Doctor · Admin</span>
                           ) : (
                             <span className="pill"><FaUserShield /> Admin</span>
                           )}
@@ -744,7 +786,7 @@ const AdminPage = () => {
                                 size="sm"
                                 className="btn-soft-danger"
                                 variant=""
-                                onClick={() => askRoleChange(a, "user")}
+                                onClick={() => askRoleChange(a, roleKey(a) === "doctor-admin" ? "doctor" : "user")}
                               >
                                 Remove admin
                               </Button>
@@ -778,7 +820,8 @@ const AdminPage = () => {
                       <div className="flex-grow-1 min-w-0">
                         <div>
                           Make <strong>{r.user?.fullname || "Deleted user"}</strong>{" "}
-                          <span className="text-muted">({r.user?.email})</span> an <strong>Admin</strong>
+                          <span className="text-muted">({r.user?.email})</span>{" "}
+                          {r.keepDoctor ? <>a <strong>Doctor · Admin</strong> (keeps doctor access)</> : <>an <strong>Admin</strong></>}
                         </div>
                         <div className="small text-muted">
                           Currently {ROLE_LABEL[r.fromRole] || r.fromRole} · requested by{" "}
@@ -991,7 +1034,11 @@ const AdminPage = () => {
           <Form onSubmit={confirmRoleChange}>
             <Modal.Header closeButton>
               <Modal.Title>
-                {roleChange.role === "admin" && !isSuperAdmin ? "Request admin access?" : "Change role?"}
+                {(roleChange.role === "admin" || roleChange.role === "doctor-admin") &&
+                !isSuperAdmin &&
+                roleChange.user.role !== "admin"
+                  ? "Request admin access?"
+                  : "Change role?"}
               </Modal.Title>
             </Modal.Header>
 
@@ -1001,14 +1048,38 @@ const AdminPage = () => {
                 <div>
                   <div className="fw-semibold">{roleChange.user.fullname}</div>
                   <div className="small text-muted">
-                    {ROLE_LABEL[roleChange.user.role]} → <strong>{ROLE_LABEL[roleChange.role]}</strong>
+                    {ROLE_LABEL[roleKey(roleChange.user)]} → <strong>{ROLE_LABEL[roleChange.role]}</strong>
                   </div>
                 </div>
               </div>
 
               <p className="text-muted mb-3">{roleChangeNote()}</p>
 
-              {roleChange.role === "doctor" && (
+              {/* a doctor made admin: keep them a doctor too? */}
+              {roleChange.user.doctorProfile &&
+                roleChange.user.role === "doctor" &&
+                (roleChange.role === "admin" || roleChange.role === "doctor-admin") && (
+                  <Form.Check
+                    type="switch"
+                    id="keep-doctor"
+                    className="keep-doctor mb-2"
+                    checked={roleChange.role === "doctor-admin"}
+                    onChange={(e) =>
+                      setRoleChange({ ...roleChange, role: e.target.checked ? "doctor-admin" : "admin" })
+                    }
+                    label={
+                      <>
+                        <strong>Keep as doctor too</strong>
+                        <div className="small text-muted">
+                          For a senior doctor with admin access: stays bookable and keeps My Schedule.
+                        </div>
+                      </>
+                    }
+                  />
+                )}
+
+              {(roleChange.role === "doctor" || roleChange.role === "doctor-admin") &&
+                !roleChange.user.doctorProfile && (
                 <Form.Group controlId="role-doctor-profile">
                   <Form.Label>Doctor profile</Form.Label>
                   <Form.Select
@@ -1034,11 +1105,18 @@ const AdminPage = () => {
               <Button
                 type="submit"
                 variant="primary"
-                disabled={saving || (roleChange.role === "doctor" && !roleChange.doctorId)}
+                disabled={
+                  saving ||
+                  ((roleChange.role === "doctor" || roleChange.role === "doctor-admin") &&
+                    !roleChange.user.doctorProfile &&
+                    !roleChange.doctorId)
+                }
               >
                 {saving
                   ? "Saving…"
-                  : roleChange.role === "admin" && !isSuperAdmin
+                  : (roleChange.role === "admin" || roleChange.role === "doctor-admin") &&
+                      !isSuperAdmin &&
+                      roleChange.user.role !== "admin"
                     ? "Send request"
                     : "Yes, change role"}
               </Button>
@@ -1213,6 +1291,9 @@ const AdminPage = () => {
           </Form>
         )}
       </Modal>
+
+      {/* ================= PROFILE ================= */}
+      <ProfileModal person={viewing} appointments={appointments} onHide={() => setViewing(null)} />
 
       {/* ================= CONFIRM DELETE REVIEW ================= */}
       <Modal show={!!deletingReview} onHide={() => setDeletingReview(null)} centered>

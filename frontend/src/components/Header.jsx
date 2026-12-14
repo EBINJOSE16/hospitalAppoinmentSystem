@@ -9,8 +9,7 @@ import { useSelector, useDispatch } from "react-redux";
 import { userLogout } from "../redux/userslice";
 import instance from "./axious";
 import { Avatar } from "./ui";
-
-const ROLE_LABEL = { user: "User", doctor: "Doctor", admin: "Admin" };
+import { ROLE_LABEL, isAdmin, isDoctor, roleKey } from "../constants/roles";
 
 const Header = () => {
   const { isAuthenticated, user } = useSelector(
@@ -105,14 +104,14 @@ const Header = () => {
             )}
 
             {/* DOCTOR: DASHBOARD */}
-            {isAuthenticated && role === "doctor" && (
+            {isAuthenticated && isDoctor(user) && (
               <Nav.Link as={NavLink} to="/doctor-dashboard">
                 My Schedule
               </Nav.Link>
             )}
 
             {/* ADMIN ONLY */}
-            {isAuthenticated && role === "admin" && (
+            {isAuthenticated && isAdmin(user) && (
               <>
                 <Nav.Link as={NavLink} to="/admin">
                   Admin Panel
@@ -149,7 +148,7 @@ const Header = () => {
                   <Avatar name={user?.fullname} photo={user?.profilePhoto} size={34} />
                   <span className="profile-text">
                     <span className="profile-name">{user?.fullname}</span>
-                    <span className="profile-role">{ROLE_LABEL[role] || role}</span>
+                    <span className="profile-role">{user?.isSuperAdmin ? "Super Admin" : ROLE_LABEL[roleKey(user)] || role}</span>
                   </span>
                 </Link>
 

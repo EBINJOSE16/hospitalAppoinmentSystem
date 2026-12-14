@@ -21,7 +21,7 @@ exports.userAuthenticate = async (req, res, next) => {
 
     // Look the user up on every request, so a deleted or deactivated account
     // is locked out straight away and role changes apply without logging in again.
-    const user = await User.findById(decode.userId).select("role status isSuperAdmin");
+    const user = await User.findById(decode.userId).select("role status isSuperAdmin doctorProfile");
 
     if (!user) {
       return res.status(401).json({
@@ -41,6 +41,9 @@ exports.userAuthenticate = async (req, res, next) => {
 
     req.userId = user._id.toString();
     req.userRole = user.role;
+    // an admin who keeps a linked doctor profile is a doctor too ("Doctor · Admin")
+    req.userRoles =
+      user.role === "admin" && user.doctorProfile ? ["admin", "doctor"] : [user.role];
     req.isSuperAdmin = user.role === "admin" && user.isSuperAdmin === true;
 
     next();
@@ -59,7 +62,7 @@ exports.userAuthenticate = async (req, res, next) => {
 exports.userAuthorize = (...requiredRoles) => {
   return (req, res, next) => {
 
-    if (!requiredRoles.includes(req.userRole)) {
+    if (!requiredRoles.some((role) => (req.userRoles || []).includes(role))) {
       return res.status(403).json({
         success: false,
         message: "You dont have permission",
@@ -90,7 +93,7 @@ exports.adminAccess = (...roles) => {
       });
     }
 
-    if (!roles.includes(req.userRole)) {
+    if (!roles.some((role) => (req.userRoles || []).includes(role))) {
       return res.status(403).json({
         success: false,
         message: "Admin access denied",

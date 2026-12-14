@@ -1,6 +1,7 @@
 import { Navigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
+import { rolesOf } from "../constants/roles";
 
 // Home page for each role, used after login and when someone opens a page
 // that belongs to another role.
@@ -19,7 +20,8 @@ const RoleRoute = ({ roles, children }) => {
     return <Navigate to="/login" replace />;
   }
 
-  if (!roles.includes(user.role)) {
+  // a "Doctor · Admin" may open both doctor and admin pages
+  if (!roles.some((role) => rolesOf(user).includes(role))) {
     toast.error("You don't have permission to access this page", { toastId: "no-permission" });
     return <Navigate to={homePathFor(user.role)} replace />;
   }

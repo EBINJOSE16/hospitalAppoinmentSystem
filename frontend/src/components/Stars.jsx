@@ -15,7 +15,7 @@ export const Stars = ({ value = 0, size = 14 }) => (
   </span>
 );
 
-// "★★★★☆ 4.3 (12 reviews)", or "No reviews yet"
+// "★★★★☆ 4.3 (12 reviews)"; shows nothing until the doctor has a review
 export const RatingLine = ({ avg = 0, count = 0, size = 13 }) =>
   count > 0 ? (
     <span className="rating-line">
@@ -23,9 +23,7 @@ export const RatingLine = ({ avg = 0, count = 0, size = 13 }) =>
       <strong>{Number(avg).toFixed(1)}</strong>
       <span>({count} review{count === 1 ? "" : "s"})</span>
     </span>
-  ) : (
-    <span className="rating-line">No reviews yet</span>
-  );
+  ) : null;
 
 const WORDS = ["", "Poor", "Fair", "Good", "Very good", "Excellent"];
 

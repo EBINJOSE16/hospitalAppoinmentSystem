@@ -70,7 +70,7 @@ exports.addAppointment = async (req, res) => {
     if (!doctor) return fail(res, 404, "Doctor not found");
 
     // a doctor can't book an appointment with themselves
-    if (req.userRole === "doctor" && (await doctorProfileOf(req.userId)) === String(doctorId)) {
+    if (req.userRoles.includes("doctor") && (await doctorProfileOf(req.userId)) === String(doctorId)) {
       return fail(res, 400, "You can't book an appointment with yourself");
     }
 
@@ -276,7 +276,7 @@ exports.updateStatus = async (req, res) => {
     const isOwner = appointment.user.toString() === req.userId;
     const isAdmin = req.userRole === "admin";
     const isTheDoctor =
-      req.userRole === "doctor" &&
+      req.userRoles.includes("doctor") &&
       (await doctorProfileOf(req.userId)) === appointment.doctor.toString();
 
     if (status === "cancelled") {
@@ -326,7 +326,7 @@ exports.saveConsultation = async (req, res) => {
     if (!appointment) return fail(res, 404, "Appointment not found");
 
     const isTheDoctor =
-      req.userRole === "doctor" &&
+      req.userRoles.includes("doctor") &&
       (await doctorProfileOf(req.userId)) === appointment.doctor.toString();
     if (!isTheDoctor) return fail(res, 403, "Only this appointment's doctor can write its consultation");
 
