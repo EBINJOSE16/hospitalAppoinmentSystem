@@ -7,7 +7,7 @@ import * as yup from "yup";
 import instance from "../components/axious";
 import { useNavigate, Link } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FaCalendarCheck, FaPen, FaEnvelope, FaUserShield, FaGaugeHigh } from "react-icons/fa6";
+import { FaCalendarCheck, FaPen, FaEnvelope, FaUserShield, FaGaugeHigh, FaRegClock } from "react-icons/fa6";
 import { Avatar, PageHeader } from "../components/ui";
 
 const ROLE_LABEL = { user: "User", doctor: "Doctor", admin: "Admin" };
@@ -193,6 +193,19 @@ const Profile = () => {
                                             <Button as={Link} to={roleLink.to} variant="soft" className="btn-soft mt-4">
                                                 <roleLink.icon className="me-2" />
                                                 {roleLink.label}
+                                            </Button>
+                                        )}
+
+                                        {/* doctors set their appointment times and leave on the schedule page */}
+                                        {isAuthenticated && user?.role === "doctor" && (
+                                            <Button
+                                                as={Link}
+                                                to="/doctor-dashboard#availability"
+                                                variant="outline-primary"
+                                                className="mt-4 ms-2"
+                                            >
+                                                <FaRegClock className="me-2" />
+                                                Appointment times & leave
                                             </Button>
                                         )}
                                     </>

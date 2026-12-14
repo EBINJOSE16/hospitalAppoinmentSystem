@@ -3,7 +3,9 @@ import { Col, Container, Row, Table } from "react-bootstrap";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { FaCalendarDay, FaCalendarWeek, FaCircleCheck, FaRegClock, FaRegCalendarXmark } from "react-icons/fa6";
+import { useLocation } from "react-router-dom";
 import instance from "../components/axious";
+import DoctorSchedule from "../components/DoctorSchedule";
 import { Avatar, EmptyState, PageHeader, PageLoader, StatCard } from "../components/ui";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -49,6 +51,7 @@ const AppointmentTable = ({ items, emptyText }) =>
 
 const DoctorDashboard = () => {
   const { user } = useSelector((state) => state.user || {});
+  const location = useLocation();
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -61,6 +64,15 @@ const DoctorDashboard = () => {
       )
       .finally(() => setLoading(false));
   }, []);
+
+  // coming from "Appointment times & leave" on the profile: jump to that section
+  useEffect(() => {
+    if (loading || location.hash !== "#availability") return;
+    const timer = setTimeout(() => {
+      document.getElementById("availability")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 400); // after the schedule has loaded
+    return () => clearTimeout(timer);
+  }, [loading, location.hash]);
 
   if (loading) {
     return <PageLoader />;
@@ -75,7 +87,7 @@ const DoctorDashboard = () => {
       <PageHeader
         eyebrow={doctor ? doctor.department : "My schedule"}
         title={`Welcome, ${user?.fullname || "Doctor"}`}
-        subtitle="Here are the appointments booked with you."
+        subtitle="Your appointments, the times people can book you, and your leave."
       />
 
       <Container className="pb-5">
@@ -90,6 +102,9 @@ const DoctorDashboard = () => {
             <StatCard icon={FaCircleCheck} value={past.length} label="Completed" />
           </Col>
         </Row>
+
+        {/* appointment times, working days and leave */}
+        <DoctorSchedule />
 
         <div className="surface mb-4">
           <h5 className="p-3 mb-0 border-bottom">Upcoming appointments</h5>

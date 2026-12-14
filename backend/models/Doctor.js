@@ -32,6 +32,29 @@ const doctorSchema = new mongoose.Schema({
     required: true,
   },
 
+  // Appointment times the doctor offers, e.g. "09:00 AM - 10:00 AM".
+  // Empty means the default set (see utils/availability.js).
+  slots: {
+    type: [String],
+    default: undefined,
+  },
+
+  // Days of the week the doctor works: 0 = Sunday ... 6 = Saturday.
+  // Empty means every day.
+  workingDays: {
+    type: [Number],
+    default: undefined,
+  },
+
+  // Leave, set by the doctor: no bookings from `from` to `to` (inclusive).
+  leaves: [
+    {
+      from: { type: String, required: true }, // "YYYY-MM-DD"
+      to: { type: String, required: true },
+      reason: { type: String, default: "" }, // only shown to the doctor
+    },
+  ],
+
 }, { timestamps: true });
 
 module.exports = mongoose.model(

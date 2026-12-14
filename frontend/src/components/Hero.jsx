@@ -54,7 +54,7 @@ const Hero = () => {
               <div className="hero-badge surface">
                 <span className="icon-tile"><FaCalendarCheck size={20} /></span>
                 <div>
-                  <strong>4 slots a day</strong>
+                  <strong>Flexible hours</strong>
                   <div className="small text-muted">Pick the time that suits you</div>
                 </div>
               </div>

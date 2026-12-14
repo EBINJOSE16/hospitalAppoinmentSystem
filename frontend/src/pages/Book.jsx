@@ -9,9 +9,10 @@ import { toast } from "react-toastify";
 import { useDispatch, useSelector } from "react-redux";
 import { addAppointment } from "../Redux/doctorslice";
 import instance from "../components/axious";
-import { slots } from "../constants/slots";
+import { DAY_SHORT, leaveRange } from "../constants/slots";
+import "../components/doctorSchedule.css";
 import { Avatar, PageHeader } from "../components/ui";
-import { FaRegClock, FaCircleCheck, FaUserDoctor, FaRegCalendar } from "react-icons/fa6";
+import { FaRegClock, FaCircleCheck, FaUserDoctor, FaRegCalendar, FaUmbrellaBeach } from "react-icons/fa6";
 
 // "2026-12-14" -> "Mon, 14 Dec 2026"
 const prettyDate = (value) =>
@@ -32,6 +33,8 @@ const Book = () => {
   const [selectedSlot, setSelectedSlot] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
   const [bookedSlots, setBookedSlots] = useState([]);
+  // the chosen doctor's times for the chosen date, and whether they're on leave / off
+  const [dayInfo, setDayInfo] = useState({ slots: [], available: true, message: null });
   const [submitting, setSubmitting] = useState(false);
   const [lastBooked, setLastBooked] = useState(null);
   const user = useSelector((state) => state.user?.user);
@@ -105,6 +108,7 @@ const Book = () => {
     const fetchBookedSlots = async () => {
       if (!doctorId || !selectedDate) {
         setBookedSlots([]);
+        setDayInfo({ slots: [], available: true, message: null });
         return;
       }
 
@@ -113,6 +117,12 @@ const Book = () => {
           `/appointments/booked-slots?doctorId=${doctorId}&date=${selectedDate}`
         );
         setBookedSlots(data.bookedSlots || []);
+        setDayInfo({
+          slots: data.slots || [],
+          available: data.available !== false,
+          message: data.message,
+          reason: data.unavailableReason,
+        });
       } catch (error) {
         console.log(error);
       }
@@ -164,7 +174,13 @@ const Book = () => {
       setSelectedSlot("");
       setValidated(false);
     } catch (error) {
-      toast.error(error?.response?.data?.message || "Booking Failed");
+      const data = error?.response?.data;
+      toast.error(data?.message || "Booking Failed");
+      // the doctor marked leave after this page loaded: show it on the page too
+      if (data?.code === "DOCTOR_ON_LEAVE" || data?.code === "DOCTOR_DAY_OFF") {
+        setDayInfo((d) => ({ ...d, available: false, message: data.message }));
+        setSelectedSlot("");
+      }
     } finally {
       setSubmitting(false);
     }
@@ -242,6 +258,23 @@ const Book = () => {
                   <Form.Control.Feedback type="invalid">
                     Please pick a date.
                   </Form.Control.Feedback>
+
+                  {/* the doctor's working days and upcoming leave, to help pick a date */}
+                  {selectedDoctor && (
+                    <div className="mt-2 small">
+                      {selectedDoctor.workingDays?.length > 0 && selectedDoctor.workingDays.length < 7 && (
+                        <div className="text-muted">
+                          Works on {selectedDoctor.workingDays.map((d) => DAY_SHORT[d]).join(", ")}
+                        </div>
+                      )}
+                      {selectedDoctor.leaves?.length > 0 && (
+                        <div className="leave-note">
+                          <FaUmbrellaBeach className="me-1" />
+                          On leave: {selectedDoctor.leaves.map(leaveRange).join("; ")}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* STEP 3: SLOT */}
@@ -255,9 +288,19 @@ const Book = () => {
                     <p className="text-muted mb-0">
                       Choose a doctor and a date to see open time slots.
                     </p>
+                  ) : !dayInfo.available ? (
+                    <div className="leave-alert" role="alert">
+                      <FaUmbrellaBeach size={20} />
+                      <div>
+                        <strong>
+                          {dayInfo.reason === "leave" ? "Doctor on leave" : "Not a working day"}
+                        </strong>
+                        <div>{dayInfo.message}</div>
+                      </div>
+                    </div>
                   ) : (
                     <Row className="g-2">
-                      {slots.map((slot) => {
+                      {dayInfo.slots.map((slot) => {
                         const isBooked = bookedSlots.includes(slot);
                         const isPast = isPastTimeSlot(slot);
                         const unavailable = isBooked || isPast;

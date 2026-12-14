@@ -811,6 +811,7 @@ const AdminPage = () => {
                                 _id: a._id,
                                 date: a.date,
                                 slot: a.slot,
+                                slots: a.doctor?.slots?.length ? a.doctor.slots : slots,
                                 label: `${a.user?.fullname || "User"} with Dr. ${a.doctor?.name || "?"}`,
                               })
                             }
@@ -1047,7 +1048,7 @@ const AdminPage = () => {
                   value={editing.slot}
                   onChange={(e) => setEditing({ ...editing, slot: e.target.value })}
                 >
-                  {slots.map((s) => (
+                  {[...new Set([...(editing.slots || slots), editing.slot])].map((s) => (
                     <option key={s} value={s}>{s}</option>
                   ))}
                 </Form.Select>

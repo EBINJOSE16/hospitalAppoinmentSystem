@@ -1,5 +1,7 @@
 const Appointment = require("../models/Appointment");
 const User = require("../models/User");
+const Doctor = require("../models/Doctor");
+const { isDate, slotsOf, dayStatus } = require("../utils/availability");
 
 
 // ADD APPOINTMENT
@@ -7,6 +9,39 @@ exports.addAppointment = async (req, res) => {
   try {
 
     const { doctorId, date, slot } = req.body;
+
+    if (!isDate(date) || !slot) {
+      return res.status(400).json({
+        success: false,
+        message: "Please choose a date and a time",
+      });
+    }
+
+    const doctor = await Doctor.findById(doctorId).catch(() => null);
+    if (!doctor) {
+      return res.status(404).json({
+        success: false,
+        message: "Doctor not found",
+      });
+    }
+
+    // the doctor's leave and working days
+    const day = dayStatus(doctor, date);
+    if (!day.ok) {
+      return res.status(400).json({
+        success: false,
+        code: day.reason === "leave" ? "DOCTOR_ON_LEAVE" : "DOCTOR_DAY_OFF",
+        message: day.message,
+      });
+    }
+
+    // only the times this doctor offers
+    if (!slotsOf(doctor).includes(slot)) {
+      return res.status(400).json({
+        success: false,
+        message: `Dr. ${doctor.name} doesn't see patients at ${slot}. Please pick another time.`,
+      });
+    }
 
     // anyone can book, but a doctor can't book an appointment with themselves
     if (req.userRole === "doctor") {
@@ -67,7 +102,7 @@ exports.getAllAppointments = async (req, res) => {
   try {
     const appointments = await Appointment.find()
       .populate("user", "fullname email")
-      .populate("doctor", "name department");
+      .populate("doctor", "name department slots");
 
     console.log("APPOINTMENTS:", appointments); // 🔥 DEBUG
 
@@ -165,6 +200,14 @@ exports.getBookedSlots = async (req, res) => {
 
     const { doctorId, date } = req.query;
 
+    const doctor = await Doctor.findById(doctorId).catch(() => null);
+    if (!doctor || !isDate(date)) {
+      return res.status(400).json({
+        success: false,
+        message: "Choose a doctor and a date",
+      });
+    }
+
     const appointments = await Appointment.find({
       doctor: doctorId,
       date,
@@ -174,9 +217,16 @@ exports.getBookedSlots = async (req, res) => {
       (appointment) => appointment.slot
     );
 
+    // the doctor's times, and whether they're on leave / off that day
+    const day = dayStatus(doctor, date);
+
     res.status(200).json({
       success: true,
       bookedSlots,
+      slots: slotsOf(doctor),
+      available: day.ok,
+      unavailableReason: day.reason || null, // "leave" or "day-off"
+      message: day.message || null,
     });
 
   } catch (error) {
@@ -210,6 +260,21 @@ exports.updateAppointment = async (req, res) => {
       });
     }
 
+    // the doctor's leave, working days and times apply to admin changes too
+    const doctor = await Doctor.findById(appointment.doctor);
+    if (doctor) {
+      const day = dayStatus(doctor, date);
+      if (!day.ok) {
+        return res.status(400).json({ success: false, message: day.message });
+      }
+      if (!slotsOf(doctor).includes(slot)) {
+        return res.status(400).json({
+          success: false,
+          message: `Dr. ${doctor.name} doesn't see patients at ${slot}`,
+        });
+      }
+    }
+
     // Same doctor can't have two appointments in one slot
     const clash = await Appointment.findOne({
       _id: { $ne: id },
@@ -231,7 +296,7 @@ exports.updateAppointment = async (req, res) => {
 
     const updated = await Appointment.findById(id)
       .populate("user", "fullname email")
-      .populate("doctor", "name department");
+      .populate("doctor", "name department slots");
 
     res.status(200).json({
       success: true,
