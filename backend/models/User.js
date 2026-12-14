@@ -11,7 +11,9 @@ const userSchema = new mongoose.Schema({
       email:{
         type:String,
         require:[true,"please enter email"],
-        unique:[true,"this email already exists"]
+        unique:[true,"this email already exists"],
+        trim:true,
+        lowercase:true
     },
       password:{
         type:String,

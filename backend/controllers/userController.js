@@ -49,9 +49,11 @@ exports.userRegistration = async (req, res) => {
 // LOGIN
 exports.userLogin = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    // ignore stray spaces and capitals, e.g. from copy-pasting
+    const email = String(req.body.email || "").trim().toLowerCase();
+    const password = String(req.body.password || "");
 
-    if (!email || !password) {
+    if (!email || !password.trim()) {
       return res.status(400).json({
         success: false,
         message: "Please enter email and password",
@@ -67,7 +69,10 @@ exports.userLogin = async (req, res) => {
       });
     }
 
-    const isMatch = await bcrypt.compare(password, user.password);
+    // try the password as typed, then without spaces at the start/end
+    const isMatch =
+      (await bcrypt.compare(password, user.password)) ||
+      (password !== password.trim() && (await bcrypt.compare(password.trim(), user.password)));
 
     if (!isMatch) {
       return res.status(401).json({
