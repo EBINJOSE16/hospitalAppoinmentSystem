@@ -17,6 +17,8 @@ const Header = () => {
   );
 
   const role = user?.role;
+  // doctors and admins get a shorter menu: their own pages instead of the public ones
+  const isStaff = isAuthenticated && (isDoctor(user) || isAdmin(user));
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -84,17 +86,22 @@ const Header = () => {
               Doctors
             </Nav.Link>
 
-            <Nav.Link as={NavLink} to="/departments">
-              Departments
-            </Nav.Link>
+            {/* public pages (still in the footer for doctors and admins) */}
+            {!isStaff && (
+              <>
+                <Nav.Link as={NavLink} to="/departments">
+                  Departments
+                </Nav.Link>
 
-            <Nav.Link as={NavLink} to="/about">
-              About
-            </Nav.Link>
+                <Nav.Link as={NavLink} to="/about">
+                  About
+                </Nav.Link>
 
-            <Nav.Link as={NavLink} to="/contact">
-              Contact
-            </Nav.Link>
+                <Nav.Link as={NavLink} to="/contact">
+                  Contact
+                </Nav.Link>
+              </>
+            )}
 
             {/* MY APPOINTMENTS (anyone can book, so anyone logged in has bookings) */}
             {isAuthenticated && (
@@ -113,11 +120,9 @@ const Header = () => {
             {/* ADMIN ONLY */}
             {isAuthenticated && isAdmin(user) && (
               <>
+                {/* "Add Doctor" is a button inside the Admin Panel */}
                 <Nav.Link as={NavLink} to="/admin">
                   Admin Panel
-                </Nav.Link>
-                <Nav.Link as={NavLink} to="/register-doctor">
-                  Add Doctor
                 </Nav.Link>
               </>
             )}
@@ -125,10 +130,12 @@ const Header = () => {
 
           {/* RIGHT SIDE */}
           <div className="nav-actions">
-            {/* BOOK BUTTON (everyone) */}
-            <Button as={Link} to="/book" variant="primary" className="book-btn">
-              Book<span className="book-btn-long"> Appointment</span>
-            </Button>
+            {/* BOOK BUTTON (visitors and patients; doctors and admins book from a doctor's card) */}
+            {!isStaff && (
+              <Button as={Link} to="/book" variant="primary" className="book-btn">
+                Book<span className="book-btn-long"> Appointment</span>
+              </Button>
+            )}
 
             {approvals.isSuperAdmin && (
               <Link
