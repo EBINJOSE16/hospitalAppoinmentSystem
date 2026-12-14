@@ -9,6 +9,7 @@ exports.addAppointment = async (req, res) => {
   try {
 
     const { doctorId, date, slot } = req.body;
+    const notes = String(req.body.notes || "").trim().slice(0, 500);
 
     if (!isDate(date) || !slot) {
       return res.status(400).json({
@@ -75,6 +76,7 @@ exports.addAppointment = async (req, res) => {
       doctor: doctorId,
       date,
       slot,
+      notes,
     });
 
     res.status(201).json({
@@ -102,7 +104,7 @@ exports.getAllAppointments = async (req, res) => {
   try {
     const appointments = await Appointment.find()
       .populate("user", "fullname email")
-      .populate("doctor", "name department slots");
+      .populate("doctor", "name department slots photo");
 
     console.log("APPOINTMENTS:", appointments); // 🔥 DEBUG
 
@@ -296,7 +298,7 @@ exports.updateAppointment = async (req, res) => {
 
     const updated = await Appointment.findById(id)
       .populate("user", "fullname email")
-      .populate("doctor", "name department slots");
+      .populate("doctor", "name department slots photo");
 
     res.status(200).json({
       success: true,

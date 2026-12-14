@@ -1,4 +1,5 @@
-import { Button, Col, Container, Form, Row } from "react-bootstrap";
+import { Button, Col, Container, Form, Modal, Row } from "react-bootstrap";
+import AppointmentSummary from "../components/AppointmentSummary";
 import "./book.css";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -12,7 +13,7 @@ import instance from "../components/axious";
 import { DAY_SHORT, leaveRange } from "../constants/slots";
 import "../components/doctorSchedule.css";
 import { Avatar, PageHeader } from "../components/ui";
-import { FaRegClock, FaCircleCheck, FaUserDoctor, FaRegCalendar, FaUmbrellaBeach } from "react-icons/fa6";
+import { FaRegClock, FaCircleCheck, FaUserDoctor, FaRegCalendar, FaUmbrellaBeach, FaRegNoteSticky } from "react-icons/fa6";
 
 // "2026-12-14" -> "Mon, 14 Dec 2026"
 const prettyDate = (value) =>
@@ -37,6 +38,8 @@ const Book = () => {
   const [dayInfo, setDayInfo] = useState({ slots: [], available: true, message: null });
   const [submitting, setSubmitting] = useState(false);
   const [lastBooked, setLastBooked] = useState(null);
+  const [notes, setNotes] = useState(""); // optional note for the doctor
+  const [confirming, setConfirming] = useState(false); // "confirm booking" popup open
   const user = useSelector((state) => state.user?.user);
 
   const { id } = useParams();
@@ -148,10 +151,17 @@ const Book = () => {
       return;
     }
 
+    // everything is filled in: ask "Book with Dr. X on <date> at <time>?" first
+    setConfirming(true);
+  };
+
+  // BOOK (after the person confirms in the popup)
+  const bookNow = async () => {
     const appointment = {
       doctorId,
       date: selectedDate,
       slot: selectedSlot,
+      notes: notes.trim(),
     };
 
     setSubmitting(true);
@@ -170,8 +180,9 @@ const Book = () => {
       );
       setBookedSlots(response.data.bookedSlots);
 
-      // RESET SLOT
+      // RESET SLOT AND NOTES
       setSelectedSlot("");
+      setNotes("");
       setValidated(false);
     } catch (error) {
       const data = error?.response?.data;
@@ -183,6 +194,7 @@ const Book = () => {
       }
     } finally {
       setSubmitting(false);
+      setConfirming(false);
     }
   };
 
@@ -278,7 +290,7 @@ const Book = () => {
                 </div>
 
                 {/* STEP 3: SLOT */}
-                <div className="book-step mb-0">
+                <div className="book-step">
                   <div className="step-head">
                     <span className="step-dot">3</span>
                     <h5 className="mb-0">Select a time</h5>
@@ -334,6 +346,26 @@ const Book = () => {
                     </p>
                   )}
                 </div>
+
+                {/* STEP 4: NOTES (optional) */}
+                <div className="book-step mb-0">
+                  <div className="step-head">
+                    <span className="step-dot">4</span>
+                    <h5 className="mb-0">
+                      Notes for the doctor <span className="small text-muted fw-normal">(optional)</span>
+                    </h5>
+                  </div>
+                  <Form.Control
+                    as="textarea"
+                    rows={3}
+                    maxLength={500}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Reason for the visit, symptoms, or anything the doctor should know"
+                    aria-label="Notes for the doctor"
+                  />
+                  <div className="small text-muted text-end mt-1">{notes.length}/500</div>
+                </div>
               </div>
             </Col>
 
@@ -373,6 +405,16 @@ const Book = () => {
                   </div>
                 </div>
 
+                {notes.trim() && (
+                  <div className="summary-row">
+                    <span className="icon-tile" style={{ width: 44, height: 44 }}><FaRegNoteSticky /></span>
+                    <div className="min-w-0">
+                      <div className="small text-muted">Notes</div>
+                      <div className="appt-notes">{notes.trim()}</div>
+                    </div>
+                  </div>
+                )}
+
                 {selectedDoctor?.fees && (
                   <div className="d-flex justify-content-between border-top pt-3 mb-3">
                     <span className="text-muted">Consultation fee</span>
@@ -381,13 +423,46 @@ const Book = () => {
                 )}
 
                 <Button type="submit" size="lg" className="w-100" disabled={submitting}>
-                  {submitting ? "Booking…" : "Confirm booking"}
+                  {submitting ? "Booking…" : "Book appointment"}
                 </Button>
               </div>
             </Col>
           </Row>
         </Form>
       </Container>
+
+      {/* CONFIRM BOOKING POPUP */}
+      <Modal show={confirming} onHide={() => !submitting && setConfirming(false)} centered>
+        <Modal.Header closeButton={!submitting}>
+          <Modal.Title as="h5">Confirm your booking</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <p className="mb-3">
+            Book an appointment with <strong>Dr. {selectedDoctor?.name}</strong> on{" "}
+            <strong>{prettyDate(selectedDate)}</strong> at <strong>{selectedSlot}</strong>?
+          </p>
+          <AppointmentSummary
+            doctor={selectedDoctor}
+            date={selectedDate}
+            slot={selectedSlot}
+            notes={notes.trim()}
+          />
+          {selectedDoctor?.fees && (
+            <div className="d-flex justify-content-between mt-3 small">
+              <span className="text-muted">Consultation fee</span>
+              <strong>₹{selectedDoctor.fees}</strong>
+            </div>
+          )}
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="light" onClick={() => setConfirming(false)} disabled={submitting}>
+            Go back
+          </Button>
+          <Button onClick={bookNow} disabled={submitting}>
+            {submitting ? "Booking…" : "Yes, book it"}
+          </Button>
+        </Modal.Footer>
+      </Modal>
     </>
   );
 };

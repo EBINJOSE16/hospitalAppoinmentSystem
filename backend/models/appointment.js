@@ -23,6 +23,14 @@ const appointmentSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+
+    // optional note from the person booking (reason for visit, symptoms...)
+    notes: {
+      type: String,
+      default: "",
+      maxlength: 500,
+      trim: true,
+    },
   },
   {
     timestamps: true,

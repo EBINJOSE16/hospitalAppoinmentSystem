@@ -31,7 +31,8 @@ import {
   FaCrown,
   FaUmbrellaBeach,
 } from "react-icons/fa6";
-import { slots, leaveRange, todayLocal } from "../constants/slots";
+import { slots, leaveRange, todayLocal, prettyDate } from "../constants/slots";
+import AppointmentSummary from "../components/AppointmentSummary";
 import { Avatar, EmptyState, PageHeader, PageLoader, StatCard } from "../components/ui";
 
 const API = "http://localhost:5000/api";
@@ -375,6 +376,9 @@ const AdminPage = () => {
   const onLeaveToday = doctors.filter((d) => leaveOn(d, today));
 
   const deleteLabel = { user: "user", doctor: "doctor profile", appointment: "appointment" }[deleteType] || deleteType;
+  // the record the delete popup is about, to show its details
+  const deleteTarget =
+    { user: users, doctor: doctors, appointment: appointments }[deleteType]?.find((x) => x._id === selectedId) || null;
 
   // explanation shown in the role-change confirmation
   const roleChangeNote = () => {
@@ -834,7 +838,10 @@ const AdminPage = () => {
                   <tbody>
                     {shownAppts.map((a) => (
                       <tr key={a._id}>
-                        <td className="fw-semibold">{a.user?.fullname || "N/A"}</td>
+                        <td style={{ maxWidth: 260 }}>
+                          <div className="fw-semibold">{a.user?.fullname || "N/A"}</div>
+                          {a.notes && <div className="appt-notes" title={a.notes}>Notes: {a.notes}</div>}
+                        </td>
                         <td>
                           <div>Dr. {a.doctor?.name || "N/A"}</div>
                           <div className="small text-muted">{a.doctor?.department || "N/A"}</div>
@@ -1126,7 +1133,44 @@ const AdminPage = () => {
         </Modal.Header>
 
         <Modal.Body>
-          This {deleteLabel} will be permanently deleted. This can't be undone.
+          {deleteType === "appointment" && deleteTarget ? (
+            <>
+              <p className="mb-3">
+                The appointment of <strong>{deleteTarget.user?.fullname || "this user"}</strong> with{" "}
+                <strong>Dr. {deleteTarget.doctor?.name}</strong> on{" "}
+                <strong>{prettyDate(deleteTarget.date)}</strong> at <strong>{deleteTarget.slot}</strong> will be
+                permanently deleted. This can't be undone.
+              </p>
+              <AppointmentSummary
+                doctor={deleteTarget.doctor}
+                date={deleteTarget.date}
+                slot={deleteTarget.slot}
+                notes={deleteTarget.notes}
+                bookedBy={deleteTarget.user}
+              />
+            </>
+          ) : deleteTarget ? (
+            <>
+              <p className="mb-3">This {deleteLabel} will be permanently deleted. This can't be undone.</p>
+              <div className="appt-summary-doctor border-0 p-0 m-0">
+                <Avatar
+                  name={deleteTarget.fullname || deleteTarget.name}
+                  photo={deleteTarget.profilePhoto || deleteTarget.photo}
+                  size={44}
+                />
+                <div>
+                  <div className="fw-semibold">
+                    {deleteType === "doctor" ? `Dr. ${deleteTarget.name}` : deleteTarget.fullname}
+                  </div>
+                  <div className="small text-muted">
+                    {deleteType === "doctor" ? deleteTarget.department : deleteTarget.email}
+                  </div>
+                </div>
+              </div>
+            </>
+          ) : (
+            <>This {deleteLabel} will be permanently deleted. This can't be undone.</>
+          )}
         </Modal.Body>
 
         <Modal.Footer>

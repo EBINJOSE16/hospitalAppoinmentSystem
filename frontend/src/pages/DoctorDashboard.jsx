@@ -20,6 +20,7 @@ const AppointmentTable = ({ items, emptyText }) =>
           <th>Date</th>
           <th>Slot</th>
           <th>User</th>
+          <th>Notes</th>
         </tr>
       </thead>
       <tbody>
@@ -42,6 +43,13 @@ const AppointmentTable = ({ items, emptyText }) =>
                   <div className="small text-muted">{a.user?.email || "N/A"}</div>
                 </div>
               </div>
+            </td>
+            <td style={{ maxWidth: 320 }}>
+              {a.notes ? (
+                <div className="appt-notes" title={a.notes}>{a.notes}</div>
+              ) : (
+                <span className="text-muted small">—</span>
+              )}
             </td>
           </tr>
         ))}

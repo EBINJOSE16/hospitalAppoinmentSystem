@@ -5,6 +5,8 @@ import { toast } from "react-toastify";
 import instance from "../components/axious";
 import { FaRegClock, FaRegCalendarXmark, FaTrashCan, FaPlus } from "react-icons/fa6";
 import { Avatar, EmptyState, PageHeader, PageLoader } from "../components/ui";
+import AppointmentSummary from "../components/AppointmentSummary";
+import { prettyDate } from "../constants/slots";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -38,6 +40,7 @@ const AppointmentCard = ({ appt, past, onCancel }) => {
         <span className="pill">
           <FaRegClock /> {appt.slot}
         </span>
+        {appt.notes && <div className="appt-notes mt-2" title={appt.notes}>Notes: {appt.notes}</div>}
       </div>
 
       <Button
@@ -171,15 +174,25 @@ const Appointments = () => {
       {/* CONFIRMATION MODAL */}
       <Modal show={showModal} onHide={() => setShowModal(false)} centered>
         <Modal.Header closeButton>
-          <Modal.Title>Cancel appointment?</Modal.Title>
+          <Modal.Title as="h5">
+            {selected && selected.date < today() ? "Remove this appointment?" : "Cancel this appointment?"}
+          </Modal.Title>
         </Modal.Header>
 
         <Modal.Body>
           {selected ? (
             <>
-              Your appointment with <strong>Dr. {selected.doctor?.name}</strong> on{" "}
-              <strong>{selected.date}</strong> at <strong>{selected.slot}</strong> will be removed.
-              This can't be undone.
+              <p className="mb-3">
+                Your appointment with <strong>Dr. {selected.doctor?.name}</strong> on{" "}
+                <strong>{prettyDate(selected.date)}</strong> at <strong>{selected.slot}</strong> will be{" "}
+                {selected.date < today() ? "removed from your list" : "cancelled"}. This can't be undone.
+              </p>
+              <AppointmentSummary
+                doctor={selected.doctor}
+                date={selected.date}
+                slot={selected.slot}
+                notes={selected.notes}
+              />
             </>
           ) : (
             "This appointment will be removed. This can't be undone."
@@ -191,7 +204,7 @@ const Appointments = () => {
             Keep it
           </Button>
           <Button variant="danger" onClick={handleDelete}>
-            Yes, cancel it
+            {selected && selected.date < today() ? "Yes, remove it" : "Yes, cancel it"}
           </Button>
         </Modal.Footer>
       </Modal>
