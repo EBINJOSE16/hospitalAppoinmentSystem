@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Navigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
@@ -15,14 +16,24 @@ export const homePathFor = (role) => {
 const RoleRoute = ({ roles, children }) => {
   const { isAuthenticated, user } = useSelector((state) => state.user || {});
 
-  if (!isAuthenticated || !user) {
-    toast.error("Please login to access this page", { toastId: "login-required" });
+  const loggedIn = isAuthenticated && user;
+  // a "Doctor · Admin" may open both doctor and admin pages
+  const allowed = loggedIn && roles.some((role) => rolesOf(user).includes(role));
+
+  // show the message after rendering (a toast during render makes React warn)
+  useEffect(() => {
+    if (!loggedIn) {
+      toast.error("Please login to access this page", { toastId: "login-required" });
+    } else if (!allowed) {
+      toast.error("You don't have permission to access this page", { toastId: "no-permission" });
+    }
+  }, [loggedIn, allowed]);
+
+  if (!loggedIn) {
     return <Navigate to="/login" replace />;
   }
 
-  // a "Doctor · Admin" may open both doctor and admin pages
-  if (!roles.some((role) => rolesOf(user).includes(role))) {
-    toast.error("You don't have permission to access this page", { toastId: "no-permission" });
+  if (!allowed) {
     return <Navigate to={homePathFor(user.role)} replace />;
   }
 
