@@ -46,6 +46,16 @@ const doctorSchema = new mongoose.Schema({
     default: undefined,
   },
 
+  // Average star rating and number of reviews (kept up to date from reviews)
+  ratingAvg: {
+    type: Number,
+    default: 0,
+  },
+  ratingCount: {
+    type: Number,
+    default: 0,
+  },
+
   // Leave, set by the doctor: no bookings from `from` to `to` (inclusive).
   leaves: [
     {

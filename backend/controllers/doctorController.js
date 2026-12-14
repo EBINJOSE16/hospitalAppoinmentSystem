@@ -128,6 +128,7 @@ exports.addMyLeave = async (req, res) => {
     const clashes = await Appointment.countDocuments({
       doctor: doctor._id,
       date: { $gte: from, $lte: to },
+      status: "booked", // only visits that still need moving
     });
 
     res.status(201).json({

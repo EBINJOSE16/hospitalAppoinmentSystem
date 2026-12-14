@@ -4,6 +4,7 @@ import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { FaGraduationCap, FaBriefcaseMedical } from "react-icons/fa6";
 import { fileUrl, initials } from "./ui";
+import { RatingLine } from "./Stars";
 import "./doctor.css";
 
 const Doctor = ({ doctor }) => {
@@ -47,6 +48,10 @@ const Doctor = ({ doctor }) => {
           <Link to={`/doctor/${doctor?._id}`} className="doctor-name">
             Dr. {doctor?.name || "Unknown Doctor"}
           </Link>
+
+          <div className="mb-2">
+            <RatingLine avg={doctor?.ratingAvg} count={doctor?.ratingCount} size={12} />
+          </div>
 
           <div className="doctor-meta">
             {doctor?.qualification && (

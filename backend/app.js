@@ -25,6 +25,9 @@ app.use("/api/doctors", doctorRoutes);
 const appointmentRoutes = require("./routes/appointmentRoutes");
 app.use("/api/appointments", appointmentRoutes);
 
+const reviewRoutes = require("./routes/reviewRoutes");
+app.use("/api/reviews", reviewRoutes);
+
 function appLevelMiddleWare(req, res, next) {
     console.log("inside app level middle ware");
     next();

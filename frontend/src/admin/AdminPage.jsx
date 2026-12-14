@@ -30,9 +30,11 @@ import {
   FaBell,
   FaCrown,
   FaUmbrellaBeach,
+  FaStar,
 } from "react-icons/fa6";
-import { slots, leaveRange, todayLocal, prettyDate } from "../constants/slots";
+import { slots, leaveRange, todayLocal, prettyDate, statusOf } from "../constants/slots";
 import AppointmentSummary from "../components/AppointmentSummary";
+import { Stars, RatingLine } from "../components/Stars";
 import { Avatar, EmptyState, PageHeader, PageLoader, StatCard } from "../components/ui";
 
 const API = "http://localhost:5000/api";
@@ -121,6 +123,9 @@ const AdminPage = () => {
   const [users, setUsers] = useState([]);
   const [doctors, setDoctors] = useState([]);
   const [appointments, setAppointments] = useState([]);
+  const [reviews, setReviews] = useState([]);
+  const [reviewQuery, setReviewQuery] = useState("");
+  const [deletingReview, setDeletingReview] = useState(null); // review waiting for confirmation
   const [requests, setRequests] = useState({ pending: [], recent: [] });
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [meId, setMeId] = useState(null);
@@ -153,13 +158,15 @@ const AdminPage = () => {
   // ================= FETCH DATA =================
   const fetchData = async () => {
     try {
-      const [userRes, docRes, appRes, reqRes] = await Promise.all([
+      const [userRes, docRes, appRes, reqRes, reviewRes] = await Promise.all([
         axios.get(`${API}/user/alluser`, withCookie),
         axios.get(`${API}/doctors`, withCookie),
         axios.get(`${API}/appointments`, withCookie),
         axios.get(`${API}/user/role-requests`, withCookie),
+        axios.get(`${API}/reviews`, withCookie),
       ]);
 
+      setReviews(reviewRes.data.reviews || []);
       setUsers(userRes.data.users || []);
       setDoctors(docRes.data.doctors || []);
       setAppointments(appRes.data.appointments || []);
@@ -361,8 +368,23 @@ const AdminPage = () => {
   const shownUsers = plainUsers.filter((u) => matches(userQuery, u.fullname, u.email));
   const shownDoctors = doctors.filter((d) => matches(doctorQuery, d.name, d.department, doctorLogin(d._id)?.email));
   const shownAppts = appointments.filter((a) =>
-    matches(apptQuery, a.user?.fullname, a.doctor?.name, a.doctor?.department, a.date)
+    matches(apptQuery, a.user?.fullname, a.doctor?.name, a.doctor?.department, a.date, statusOf(a).label)
   );
+  const shownReviews = reviews.filter((r) =>
+    matches(reviewQuery, r.doctor?.name, r.doctor?.department, r.user?.fullname, r.user?.email, r.comment)
+  );
+
+  // ADMIN: delete a review (after confirming)
+  const deleteReview = async () => {
+    try {
+      const { data } = await axios.delete(`${API}/reviews/${deletingReview._id}`, withCookie);
+      toast.success(data.message);
+      setDeletingReview(null);
+      fetchData(); // refreshes doctors' ratings too
+    } catch (error) {
+      showError(error, "Couldn't delete the review");
+    }
+  };
   // profiles that have no login yet
   const freeProfiles = doctors.filter((d) => !doctorLogin(d._id));
   const pendingFor = (userId) => requests.pending.find((r) => r.user?._id === userId);
@@ -575,6 +597,7 @@ const AdminPage = () => {
                               <div>
                                 <div className="fw-semibold">Dr. {d.name}</div>
                                 <div className="small text-muted">{d.department}</div>
+                                <RatingLine avg={d.ratingAvg} count={d.ratingCount} size={11} />
                               </div>
                             </div>
                           </td>
@@ -831,6 +854,7 @@ const AdminPage = () => {
                       <th>Doctor</th>
                       <th>Date</th>
                       <th>Slot</th>
+                      <th>Status</th>
                       <th className="text-end">Action</th>
                     </tr>
                   </thead>
@@ -849,7 +873,7 @@ const AdminPage = () => {
                         <td className="text-nowrap">
                           {a.date}
                           {/* booked before the doctor marked leave: may need moving */}
-                          {leaveOn(doctorById(a.doctor?._id), a.date) && (
+                          {(a.status || "booked") === "booked" && leaveOn(doctorById(a.doctor?._id), a.date) && (
                             <div>
                               <span className="pill pill-leave mt-1" title="The doctor is on leave this day. You may want to move this appointment.">
                                 <FaUmbrellaBeach /> Doctor on leave
@@ -860,11 +884,21 @@ const AdminPage = () => {
                         <td className="text-nowrap">
                           <span className="pill"><FaRegClock /> {a.slot}</span>
                         </td>
+                        <td className="text-nowrap">
+                          <span className={statusOf(a).className}>{statusOf(a).label}</span>
+                          {a.status === "cancelled" && a.cancelledBy && (
+                            <div className="small text-muted mt-1" title={a.cancelReason || ""}>
+                              by {a.cancelledBy}
+                            </div>
+                          )}
+                        </td>
                         <td className="text-end text-nowrap">
                           <Button
                             size="sm"
                             variant="outline-primary"
                             className="me-2"
+                            disabled={(a.status || "booked") !== "booked"}
+                            title={(a.status || "booked") !== "booked" ? "Only booked appointments can be moved" : "Change date or time"}
                             onClick={() =>
                               setEditing({
                                 _id: a._id,
@@ -884,6 +918,60 @@ const AdminPage = () => {
                             onClick={() => openModal("appointment", a._id)}
                           >
                             <FaTrashCan className="me-1" /> Remove
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              )}
+            </Tab>
+
+            {/* ================= REVIEWS ================= */}
+            <Tab eventKey="reviews" title={`Reviews (${reviews.length})`}>
+              <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3">
+                <SearchBox value={reviewQuery} onChange={setReviewQuery} placeholder="Search doctor, user or comment" />
+                <small className="text-muted">Users can rate a doctor once per completed visit.</small>
+              </div>
+
+              {shownReviews.length === 0 ? (
+                <EmptyState icon={FaStar} title={reviewQuery ? "No reviews match your search" : "No reviews yet"} />
+              ) : (
+                <Table hover responsive className="table-modern">
+                  <thead>
+                    <tr>
+                      <th>Doctor</th>
+                      <th>User</th>
+                      <th>Rating</th>
+                      <th>Comment</th>
+                      <th>Date</th>
+                      <th className="text-end">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {shownReviews.map((r) => (
+                      <tr key={r._id}>
+                        <td>
+                          <div className="d-flex align-items-center gap-2">
+                            <Avatar name={r.doctor?.name} photo={r.doctor?.photo} size={32} />
+                            <div>
+                              <div className="fw-semibold">Dr. {r.doctor?.name || "Deleted doctor"}</div>
+                              <div className="small text-muted">{r.doctor?.department}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td>
+                          <div>{r.user?.fullname || "Deleted user"}</div>
+                          <div className="small text-muted">{r.user?.email}</div>
+                        </td>
+                        <td className="text-nowrap"><Stars value={r.rating} /></td>
+                        <td style={{ maxWidth: 320 }}>
+                          {r.comment ? <div className="appt-notes" title={r.comment}>{r.comment}</div> : <span className="text-muted small">—</span>}
+                        </td>
+                        <td className="text-nowrap small">{new Date(r.createdAt).toLocaleDateString("en-IN")}</td>
+                        <td className="text-end">
+                          <Button size="sm" className="btn-soft-danger" variant="" onClick={() => setDeletingReview(r)}>
+                            <FaTrashCan className="me-1" /> Delete
                           </Button>
                         </td>
                       </tr>
@@ -1124,6 +1212,32 @@ const AdminPage = () => {
             </Modal.Footer>
           </Form>
         )}
+      </Modal>
+
+      {/* ================= CONFIRM DELETE REVIEW ================= */}
+      <Modal show={!!deletingReview} onHide={() => setDeletingReview(null)} centered>
+        <Modal.Header closeButton>
+          <Modal.Title as="h5">Delete this review?</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          {deletingReview && (
+            <>
+              <p className="mb-2">
+                <strong>{deletingReview.user?.fullname || "A user"}</strong>'s review of{" "}
+                <strong>Dr. {deletingReview.doctor?.name}</strong> will be permanently deleted and the
+                doctor's rating recalculated.
+              </p>
+              <div className="appt-summary">
+                <Stars value={deletingReview.rating} />
+                {deletingReview.comment && <p className="mb-0 mt-2">“{deletingReview.comment}”</p>}
+              </div>
+            </>
+          )}
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="light" onClick={() => setDeletingReview(null)}>Cancel</Button>
+          <Button variant="danger" onClick={deleteReview}>Yes, delete</Button>
+        </Modal.Footer>
       </Modal>
 
       {/* ================= CONFIRM DELETE MODAL ================= */}

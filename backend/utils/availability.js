@@ -69,7 +69,28 @@ const dayStatus = (doctor, date) => {
   return { ok: true };
 };
 
+// today as "YYYY-MM-DD" in the server's time zone
+const todayLocal = () => {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
+// has today's slot ("09:00 AM - 10:00 AM") already started? (server local time)
+const slotStarted = (date, slot) => {
+  if (date !== todayLocal()) return false;
+  const m = /^(\d{1,2}):(\d{2}) (AM|PM)/.exec(slot || "");
+  if (!m) return false;
+  let h = Number(m[1]) % 12;
+  if (m[3] === "PM") h += 12;
+  const start = new Date();
+  start.setHours(h, Number(m[2]), 0, 0);
+  return start <= new Date();
+};
+
 module.exports = {
+  todayLocal,
+  slotStarted,
   ALL_SLOTS,
   DEFAULT_SLOTS,
   ALL_DAYS,

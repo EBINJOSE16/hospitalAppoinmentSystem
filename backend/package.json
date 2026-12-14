@@ -7,7 +7,8 @@
     "start": "node server",
     "seed": "node seed/createAdmin.js",
     "seed:sample": "node seed/sampleData.js",
-    "seed:photos": "node seed/doctorPhotos.js"
+    "seed:photos": "node seed/doctorPhotos.js",
+    "migrate": "node seed/migrateAppointments.js"
   },
   "author": "",
   "license": "ISC",

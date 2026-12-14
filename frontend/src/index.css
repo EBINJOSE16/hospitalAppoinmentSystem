@@ -589,3 +589,104 @@ h1, h2, h3, h4, h5, h6,
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* ---------- appointment status pills ---------- */
+.pill-success {
+  color: #2b8a3e;
+  background: #ebfbee;
+}
+
+.pill-danger {
+  color: #c92a2a;
+  background: #fff5f5;
+}
+
+/* ---------- star ratings ---------- */
+.stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: #f59f00;
+  line-height: 1;
+}
+
+.stars .empty {
+  color: #dee2e6;
+}
+
+.star-input {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.star-input button {
+  border: 0;
+  background: none;
+  padding: 2px;
+  color: #dee2e6;
+  font-size: 1.9rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.1s, color 0.1s;
+}
+
+.star-input button.on {
+  color: #f59f00;
+}
+
+.star-input button:hover {
+  transform: scale(1.12);
+}
+
+.rating-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--hc-muted);
+}
+
+.rating-line strong {
+  color: var(--hc-ink);
+}
+
+.review-item {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--hc-line);
+}
+
+.review-item:last-child {
+  border-bottom: 0;
+}
+
+.consult-box {
+  background: var(--hc-bg);
+  border: 1px solid var(--hc-line);
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- my appointments: card with actions ---------- */
+.appt-wrap {
+  display: flex;
+  flex-direction: column;
+}
+
+.appt-wrap .appt-card {
+  flex-grow: 1;
+}
+
+.appt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem 1.1rem;
+  border-top: 1px solid var(--hc-line);
+}
+
+.appt-actions .btn {
+  font-size: 0.82rem;
+}

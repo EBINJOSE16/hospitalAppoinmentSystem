@@ -191,6 +191,17 @@ const Book = () => {
       if (data?.code === "DOCTOR_ON_LEAVE" || data?.code === "DOCTOR_DAY_OFF") {
         setDayInfo((d) => ({ ...d, available: false, message: data.message }));
         setSelectedSlot("");
+      } else {
+        // someone may have just taken this time: show the latest free slots
+        try {
+          const response = await instance.get(
+            `/appointments/booked-slots?doctorId=${doctorId}&date=${selectedDate}`
+          );
+          setBookedSlots(response.data.bookedSlots || []);
+          if (response.data.bookedSlots?.includes(selectedSlot)) setSelectedSlot("");
+        } catch {
+          // keep the page as it is
+        }
       }
     } finally {
       setSubmitting(false);

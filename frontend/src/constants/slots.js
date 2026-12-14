@@ -33,3 +33,14 @@ export const todayLocal = () => {
   const pad = (n) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
+
+// Appointment statuses: label and pill style
+export const STATUS = {
+  booked: { label: "Booked", className: "pill" },
+  completed: { label: "Completed", className: "pill pill-success" },
+  no_show: { label: "No-show", className: "pill pill-muted" },
+  cancelled: { label: "Cancelled", className: "pill pill-danger" },
+};
+
+// a status pill's info, treating old appointments without one as booked
+export const statusOf = (appointment) => STATUS[appointment?.status] || STATUS.booked;

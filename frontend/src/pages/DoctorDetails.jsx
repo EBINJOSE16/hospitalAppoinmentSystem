@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
-import { Container, Row, Col, Button } from "react-bootstrap";
+import { Container, Row, Col, Button, Modal } from "react-bootstrap";
+import { RatingLine, Stars } from "../components/Stars";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import {
@@ -10,9 +11,10 @@ import {
   FaIndianRupeeSign,
   FaHospital,
   FaUserDoctor,
+  FaTrashCan,
 } from "react-icons/fa6";
 import instance from "../components/axious";
-import { EmptyState, PageLoader, fileUrl, initials } from "../components/ui";
+import { Avatar, EmptyState, PageLoader, fileUrl, initials } from "../components/ui";
 import "../components/doctor.css";
 
 const DoctorDetails = () => {
@@ -20,14 +22,38 @@ const DoctorDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const { isAuthenticated } = useSelector(
+  const { isAuthenticated, user } = useSelector(
     (state) => state.user || {}
   );
 
   const [doctor, setDoctor] = useState(null);
+  const [reviews, setReviews] = useState([]);
+  const [deleting, setDeleting] = useState(null); // review an admin is about to delete
   const [loading, setLoading] = useState(true);
 
+  const loadReviews = () =>
+    instance
+      .get(`/reviews/doctor/${id}`)
+      .then(({ data }) => setReviews(data.reviews || []))
+      .catch(() => {});
+
+  // ADMIN: remove a review, then refresh the rating and list
+  const deleteReview = async () => {
+    try {
+      const { data } = await instance.delete(`/reviews/${deleting._id}`);
+      toast.success(data.message);
+      const res = await instance.get(`/doctors/${id}`);
+      setDoctor(res.data.doctor);
+      loadReviews();
+    } catch (error) {
+      toast.error(error?.response?.data?.message || "Couldn't delete the review");
+    } finally {
+      setDeleting(null);
+    }
+  };
+
   useEffect(() => {
+    loadReviews();
     const fetchDoctor = async () => {
       try {
         const res = await instance.get(`/doctors/${id}`);
@@ -97,7 +123,12 @@ const DoctorDetails = () => {
           <Col md={7}>
             <div className="p-4 p-lg-5">
               <span className="pill mb-2">{doctor?.department}</span>
-              <h1 className="h2 mb-4">Dr. {doctor?.name}</h1>
+              <h1 className="h2 mb-1">Dr. {doctor?.name}</h1>
+              <div className="mb-4">
+                <a href="#reviews" className="text-decoration-none">
+                  <RatingLine avg={doctor?.ratingAvg} count={doctor?.ratingCount} size={15} />
+                </a>
+              </div>
 
               <Row className="g-3 mb-4">
                 {facts.map(({ icon: Icon, label, value }) => (
@@ -122,6 +153,70 @@ const DoctorDetails = () => {
           </Col>
         </Row>
       </div>
+
+      {/* REVIEWS */}
+      <div id="reviews" className="surface p-4 mt-4">
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <h5 className="mb-0">Reviews</h5>
+          <RatingLine avg={doctor?.ratingAvg} count={doctor?.ratingCount} />
+        </div>
+        {reviews.length === 0 ? (
+          <p className="text-muted mb-0">
+            No reviews yet. Users can rate Dr. {doctor?.name} after a completed visit.
+          </p>
+        ) : (
+          reviews.map((r) => (
+            <div key={r._id} className="review-item">
+              <div className="d-flex justify-content-between align-items-center gap-2">
+                <div className="d-flex align-items-center gap-2">
+                  <Avatar name={r.userName} size={30} />
+                  <span className="fw-semibold">{r.userName}</span>
+                </div>
+                <div className="d-flex align-items-center gap-2">
+                  <span className="small text-muted">
+                    {new Date(r.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                  </span>
+                  {user?.role === "admin" && (
+                    <Button
+                      size="sm"
+                      variant="link"
+                      className="text-danger p-0"
+                      title="Delete this review"
+                      aria-label="Delete this review"
+                      onClick={() => setDeleting(r)}
+                    >
+                      <FaTrashCan />
+                    </Button>
+                  )}
+                </div>
+              </div>
+              <div className="mt-1"><Stars value={r.rating} /></div>
+              {r.comment && <p className="mb-0 mt-1">{r.comment}</p>}
+            </div>
+          ))
+        )}
+      </div>
+
+      <Modal show={!!deleting} onHide={() => setDeleting(null)} centered>
+        <Modal.Header closeButton>
+          <Modal.Title as="h5">Delete this review?</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          {deleting && (
+            <>
+              <div className="d-flex align-items-center gap-2 mb-1">
+                <strong>{deleting.userName}</strong> <Stars value={deleting.rating} />
+              </div>
+              {deleting.comment && <p className="text-muted mb-2">“{deleting.comment}”</p>}
+              <p className="mb-0">It will be removed from Dr. {doctor?.name}'s profile and the rating recalculated.</p>
+            </>
+          )}
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="light" onClick={() => setDeleting(null)}>Keep it</Button>
+          <Button variant="danger" onClick={deleteReview}>Yes, delete</Button>
+        </Modal.Footer>
+      </Modal>
     </Container>
   );
 };
