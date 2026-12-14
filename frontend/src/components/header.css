@@ -190,3 +190,38 @@
     border-top: 1px solid var(--hc-line);
   }
 }
+
+/* ---------- profile menu ---------- */
+.profile-menu .profile-chip {
+  background: none;
+  font: inherit;
+}
+
+.profile-menu .dropdown-toggle::after {
+  display: none; /* we draw our own chevron */
+}
+
+.profile-dropdown {
+  min-width: 240px;
+  padding: 0.4rem;
+  border: 1px solid var(--hc-line);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(16, 42, 51, 0.12);
+}
+
+.profile-dropdown .dropdown-header {
+  max-width: 260px;
+}
+
+.profile-dropdown .dropdown-item {
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.92rem;
+}
+
+.profile-dropdown .dropdown-item:active {
+  background: var(--hc-primary-soft);
+  color: var(--hc-primary);
+}

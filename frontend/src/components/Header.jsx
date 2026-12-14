@@ -1,8 +1,16 @@
 import { useEffect, useState } from "react";
-import { Button, Container, Nav, Navbar } from "react-bootstrap";
+import { Button, Container, Dropdown, Nav, Navbar } from "react-bootstrap";
 
 import "./header.css";
-import { FaHospital, FaBell } from "react-icons/fa6";
+import {
+  FaHospital,
+  FaBell,
+  FaChevronDown,
+  FaRegUser,
+  FaCalendarPlus,
+  FaUserPlus,
+  FaRegClock,
+} from "react-icons/fa6";
 import { FiLogOut } from "react-icons/fi";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
@@ -19,6 +27,7 @@ const Header = () => {
   const role = user?.role;
   // doctors and admins get a shorter menu: their own pages instead of the public ones
   const isStaff = isAuthenticated && (isDoctor(user) || isAdmin(user));
+  const roleLabel = user?.isSuperAdmin ? "Super Admin" : ROLE_LABEL[roleKey(user)] || role;
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -150,25 +159,48 @@ const Header = () => {
             )}
 
             {isAuthenticated ? (
-              <>
-                <Link to="/profile" className="profile-chip" title="My profile">
+              // PROFILE MENU: view profile, the extra links, and log out
+              // opens to the left on wide screens, to the right in the folded phone menu
+              <Dropdown align={{ xl: "end" }} className="profile-menu">
+                <Dropdown.Toggle as="button" type="button" className="profile-chip" aria-label="Account menu">
                   <Avatar name={user?.fullname} photo={user?.profilePhoto} size={34} />
                   <span className="profile-text">
                     <span className="profile-name">{user?.fullname}</span>
-                    <span className="profile-role">{user?.isSuperAdmin ? "Super Admin" : ROLE_LABEL[roleKey(user)] || role}</span>
+                    <span className="profile-role">{roleLabel}</span>
                   </span>
-                </Link>
+                  <FaChevronDown size={11} className="text-muted ms-1" />
+                </Dropdown.Toggle>
 
-                <Button
-                  variant="link"
-                  className="logout-btn"
-                  onClick={handleLogout}
-                  title="Logout"
-                >
-                  <FiLogOut size={18} />
-                  <span className="d-xl-none ms-2">Logout</span>
-                </Button>
-              </>
+                <Dropdown.Menu className="profile-dropdown">
+                  <Dropdown.Header>
+                    <div className="fw-semibold text-body text-truncate">{user?.fullname}</div>
+                    <div className="small text-truncate">{user?.email}</div>
+                  </Dropdown.Header>
+                  <Dropdown.Divider />
+                  <Dropdown.Item as={Link} to="/profile">
+                    <FaRegUser className="me-2" /> View profile
+                  </Dropdown.Item>
+                  {isStaff && (
+                    <Dropdown.Item as={Link} to="/book">
+                      <FaCalendarPlus className="me-2" /> Book appointment
+                    </Dropdown.Item>
+                  )}
+                  {isAdmin(user) && (
+                    <Dropdown.Item as={Link} to="/register-doctor">
+                      <FaUserPlus className="me-2" /> Add doctor
+                    </Dropdown.Item>
+                  )}
+                  {isDoctor(user) && (
+                    <Dropdown.Item as={Link} to="/doctor-dashboard#availability">
+                      <FaRegClock className="me-2" /> Appointment times &amp; leave
+                    </Dropdown.Item>
+                  )}
+                  <Dropdown.Divider />
+                  <Dropdown.Item as="button" onClick={handleLogout} className="text-danger">
+                    <FiLogOut className="me-2" /> Log out
+                  </Dropdown.Item>
+                </Dropdown.Menu>
+              </Dropdown>
             ) : (
               <Button as={NavLink} to="/login" variant="outline-primary">
                 Login
