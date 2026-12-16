@@ -4,7 +4,7 @@ import Doctor from "../components/Doctor";
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { FaMagnifyingGlass, FaUserDoctor } from "react-icons/fa6";
-import { setDoctors } from "../redux/doctorslice";
+import { setDoctors } from "../Redux/doctorslice";
 import { EmptyState, PageHeader, PageLoader } from "../components/ui";
 import { API } from "../constants/api";
 

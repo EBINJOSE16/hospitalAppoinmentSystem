@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { FaRightToBracket } from "react-icons/fa6";
-import { userLogin } from "../redux/userslice";
+import { userLogin } from "../Redux/userslice";
 import instance from "../components/axious";
 import { homePathFor } from "./RoleRoute";
 import { AuthCard } from "./ui";

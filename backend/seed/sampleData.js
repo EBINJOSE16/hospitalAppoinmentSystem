@@ -12,7 +12,7 @@ dotenv.config({ path: path.join(__dirname, "..", "config", "config.env") });
 
 const User = require("../models/User");
 const Doctor = require("../models/Doctor");
-const Appointment = require("../models/appointment");
+const Appointment = require("../models/Appointment");
 
 const databaseConnection = require("../config/databaseConnection");
 

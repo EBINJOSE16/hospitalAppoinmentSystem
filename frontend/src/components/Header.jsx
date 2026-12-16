@@ -14,7 +14,7 @@ import {
 import { FiLogOut } from "react-icons/fi";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
-import { userLogout } from "../redux/userslice";
+import { userLogout } from "../Redux/userslice";
 import instance from "./axious";
 import { Avatar } from "./ui";
 import { ROLE_LABEL, isAdmin, isDoctor, roleKey } from "../constants/roles";
