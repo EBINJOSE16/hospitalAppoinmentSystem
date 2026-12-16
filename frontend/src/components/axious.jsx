@@ -1,7 +1,8 @@
 import axios from "axios";
+import { API } from "../constants/api";
 
 const instance = axios.create({
-  baseURL: "http://localhost:5000/api",
+  baseURL: API,
   withCredentials: true,
 });
 

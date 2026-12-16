@@ -106,7 +106,7 @@ exports.userLogin = async (req, res) => {
     res.cookie("token", token, {
       httpOnly: true,
       sameSite: "lax",
-      secure: false,
+      secure: process.env.NODE_ENV === "production", // https only when live
       path: "/",
       maxAge: sessionMs,
     });
@@ -576,7 +576,7 @@ exports.userLogout = async (req, res) => {
       httpOnly: true,
       expires: new Date(0),
       sameSite: "lax",
-      secure: false,
+      secure: process.env.NODE_ENV === "production", // https only when live
       path: "/",
     });
 

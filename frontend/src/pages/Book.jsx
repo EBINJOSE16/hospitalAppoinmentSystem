@@ -14,6 +14,7 @@ import { DAY_SHORT, leaveRange } from "../constants/slots";
 import "../components/doctorSchedule.css";
 import { Avatar, PageHeader } from "../components/ui";
 import { FaRegClock, FaCircleCheck, FaUserDoctor, FaRegCalendar, FaUmbrellaBeach, FaRegNoteSticky } from "react-icons/fa6";
+import { API } from "../constants/api";
 
 // "2026-12-14" -> "Mon, 14 Dec 2026"
 const prettyDate = (value) =>
@@ -87,7 +88,7 @@ const Book = () => {
   // FETCH DOCTORS
   useEffect(() => {
     axios
-      .get("http://localhost:5000/api/doctors")
+      .get(`${API}/doctors`)
       // a doctor can't book with themselves, so leave their own profile out
       .then((res) =>
         setDoctors(

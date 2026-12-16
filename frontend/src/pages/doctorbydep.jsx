@@ -5,6 +5,7 @@ import { Link, useParams } from "react-router-dom";
 import { FaArrowLeft, FaUserDoctor } from "react-icons/fa6";
 import Doctor from "../components/Doctor";
 import { EmptyState, PageHeader, PageLoader } from "../components/ui";
+import { API } from "../constants/api";
 
 const DoctorByDepartment = () => {
   const { department } = useParams();
@@ -17,7 +18,7 @@ const DoctorByDepartment = () => {
         setLoading(true);
 
         const res = await axios.get(
-          `http://localhost:5000/api/doctors/department/${department}`
+          `${API}/doctors/department/${department}`
         );
 
         setDoctors(res.data.doctors || []);

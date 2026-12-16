@@ -6,6 +6,7 @@ import { PageHeader } from "../components/ui";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { departments } from "../constants/departments";
+import { API } from "../constants/api";
 
 const RegisterDoctor = () => {
 
@@ -58,7 +59,7 @@ const RegisterDoctor = () => {
       data.append("photo", formData.photo);
 
       const res = await axios.post(
-        "http://localhost:5000/api/doctors/register",
+        `${API}/doctors/register`,
         data,
         {
           headers: {

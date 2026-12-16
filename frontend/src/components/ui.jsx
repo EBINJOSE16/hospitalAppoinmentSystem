@@ -1,7 +1,7 @@
 // Small shared UI pieces used across pages
 import { Container } from "react-bootstrap";
 
-const SERVER = import.meta.env.VITE_SERVER_URL || "http://localhost:5000";
+import { SERVER } from "../constants/api";
 
 // Full URL for an uploaded file path such as "/uploads/x.jpg".
 // Full web addresses (e.g. the sample doctors' Unsplash photos) are used as they are.

@@ -37,7 +37,7 @@ import AppointmentSummary from "../components/AppointmentSummary";
 import { Stars, RatingLine } from "../components/Stars";
 import { Avatar, EmptyState, PageHeader, PageLoader, StatCard } from "../components/ui";
 
-const API = "http://localhost:5000/api";
+import { API } from "../constants/api";
 const withCookie = { withCredentials: true };
 
 import { ROLE_LABEL, roleKey, withArticle } from "../constants/roles";

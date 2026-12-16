@@ -5,17 +5,21 @@ and book. Doctors manage their own schedule, leave and visits. Admins run the ho
 
 **Stack:** MongoDB Atlas · Express 5 · React 19 (Vite) · Node.js · Redux Toolkit · React-Bootstrap
 
+## Live demo
+
+**https://YOUR-APP.onrender.com** · runs on Render's free plan, so the first visit after a quiet spell can take about a minute to wake up.
+
 ![Home page](docs/screenshots/home.jpg)
 
 ---
 
 ## Test logins
 
-Log in at **http://localhost:5173/login** once the app is running (see [Run it locally](#run-it-locally)).
+Log in on the **[live demo](#live-demo)**, or at **http://localhost:5173/login** when you run it yourself (see [Run it locally](#run-it-locally)).
 
 | Role | Email | Password | What to check |
 |---|---|---|---|
-| **Super Admin** | admin@hospital.local | `LKGY-bPHasd7` | Admin Panel: users, doctors, admins, approvals, appointments, reviews |
+| **Super Admin** | admin@hospital.local | *private (owner only)* | Approves new admins and manages admins. Shown in the screenshots below. |
 | **Admin** | priya.admin@hospital.local | `G4gsUAxxSQo6` | Admin Panel; making someone an admin sends a request to the Super Admin |
 | **Doctor · Admin** | rahul.varma@hospital.local | `G4gsUAxxSQo6` | Both **My Schedule** and **Admin Panel** (Dr. Rahul Varma, Cardiology) |
 | **Doctor · Admin** | vivek.iyer@hospital.local | `G4gsUAxxSQo6` | Both **My Schedule** and **Admin Panel** (Dr. Vivek Iyer, Pediatrics) |
@@ -25,7 +29,7 @@ Log in at **http://localhost:5173/login** once the app is running (see [Run it l
 | **Patient** | vishnu@example.com | `G4gsUAxxSQo6` | New patient, no bookings |
 | **Patient** | neha@example.com | `G4gsUAxxSQo6` | New patient, no bookings |
 
-> These are demo accounts for testing only. Change the passwords before putting the app online.
+> These are shared demo accounts with sample data, so anyone may have changed things before you. The Super Admin login is kept private.
 
 ### A quick tour
 
@@ -33,7 +37,7 @@ Log in at **http://localhost:5173/login** once the app is running (see [Run it l
 2. **Doctor** (rahul.varma@hospital.local): open **My Schedule**, press **Complete** on Rohan's visit and add notes and a prescription.
 3. **Patient** (rohan@example.com): in **My Appointments**, open **Consultation** to read them, then **Rate doctor**.
 4. **Admin** (priya.admin@hospital.local): try to make a patient an admin. It becomes a request in **Approvals**.
-5. **Super Admin** (admin@hospital.local): approve or reject that request, see the statuses in **Appointments**, the review in **Reviews**, and click any name to open their profile.
+5. **Admin** (priya.admin@hospital.local): see the statuses in **Appointments**, the review in **Reviews**, and click any name to open their profile.
 
 ---
 
@@ -128,6 +132,23 @@ npm run dev            # app on http://localhost:5173
 ```
 
 ---
+
+## Deploy on Render (free)
+
+One Render **Web Service** runs the API and serves the built React app, so the whole site is one link.
+
+1. In MongoDB Atlas, open **Network Access** and allow `0.0.0.0/0` (Render's addresses change).
+2. On [render.com](https://render.com), create a **Web Service** from this GitHub repository:
+   - **Root directory:** leave empty
+   - **Build command:** `npm run build`
+   - **Start command:** `npm start`
+   - **Instance type:** Free
+3. Add these **environment variables** (same values as your `config.env`):
+   `NODE_ENV=production`, `JWT_SECRET_KEY`, `MONGO_USER`, `MONGO_PASSWORD`, `MONGO_CLUSTER`, `MONGO_DB` (or one `DB_URI`),
+   and optionally `SESSION_DAYS`.
+4. Deploy. Render gives you a link like `https://your-app.onrender.com`.
+
+Photos uploaded on the live site are lost when Render restarts the free service. The sample doctors use online photos, so they always show.
 
 ## Project structure
 

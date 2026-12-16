@@ -6,6 +6,7 @@ import axios from "axios";
 import { FaMagnifyingGlass, FaUserDoctor } from "react-icons/fa6";
 import { setDoctors } from "../redux/doctorslice";
 import { EmptyState, PageHeader, PageLoader } from "../components/ui";
+import { API } from "../constants/api";
 
 const DoctorPage = () => {
   const dispatch = useDispatch();
@@ -18,7 +19,7 @@ const DoctorPage = () => {
   useEffect(() => {
     const fetchDoctors = async () => {
       try {
-        const res = await axios.get("http://localhost:5000/api/doctors");
+        const res = await axios.get(`${API}/doctors`);
         dispatch(setDoctors(res.data.doctors));
       } catch (error) {
         console.log(error);

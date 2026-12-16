@@ -11,6 +11,7 @@ import { FaUserDoctor } from "react-icons/fa6";
 
 import { useEffect, useState } from "react";
 import axios from "axios";
+import { API } from "../constants/api";
 
 // how many doctors to preview on the home page
 const PREVIEW = 8;
@@ -22,7 +23,7 @@ const Home = () => {
   useEffect(() => {
     const fetchDoctors = async () => {
       try {
-        const res = await axios.get("http://localhost:5000/api/doctors");
+        const res = await axios.get(`${API}/doctors`);
         setDoctors(res.data.doctors);
       } catch (error) {
         console.log(error);
