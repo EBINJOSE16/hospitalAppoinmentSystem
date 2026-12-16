@@ -16,6 +16,7 @@ Log in at **http://localhost:5173/login** once the app is running (see [Run it l
 | Role | Email | Password | What to check |
 |---|---|---|---|
 | **Super Admin** | admin@hospital.local | `LKGY-bPHasd7` | Admin Panel: users, doctors, admins, approvals, appointments, reviews |
+| **Admin** | priya.admin@hospital.local | `G4gsUAxxSQo6` | Admin Panel; making someone an admin sends a request to the Super Admin |
 | **Doctor · Admin** | rahul.varma@hospital.local | `G4gsUAxxSQo6` | Both **My Schedule** and **Admin Panel** (Dr. Rahul Varma, Cardiology) |
 | **Doctor** | vivek.iyer@hospital.local | `G4gsUAxxSQo6` | My Schedule (Dr. Vivek Iyer, Pediatrics) |
 | **Doctor** | arjun.menon@hospital.local | `G4gsUAxxSQo6` | My Schedule (Dr. Arjun Menon, General Medicine) |
@@ -31,7 +32,8 @@ Log in at **http://localhost:5173/login** once the app is running (see [Run it l
 1. **Patient** (neha@example.com): book Dr. Vivek Iyer for tomorrow with a note, then reschedule it from **My Appointments**.
 2. **Doctor** (rahul.varma@hospital.local): open **My Schedule**, press **Complete** on Rohan's visit and add notes and a prescription.
 3. **Patient** (rohan@example.com): in **My Appointments**, open **Consultation** to read them, then **Rate doctor**.
-4. **Super Admin** (admin@hospital.local): see the statuses in **Appointments**, the review in **Reviews**, and click any name to open their profile.
+4. **Admin** (priya.admin@hospital.local): try to make a patient an admin. It becomes a request in **Approvals**.
+5. **Super Admin** (admin@hospital.local): approve or reject that request, see the statuses in **Appointments**, the review in **Reviews**, and click any name to open their profile.
 
 ---
 
@@ -108,7 +110,7 @@ Then add the data and start the server:
 
 ```bash
 npm run seed           # creates the super admin
-npm run seed:sample    # 14 doctors (one per department), 4 patients, 2 appointments
+npm run seed:sample    # 14 doctors, 4 patients, 2 doctor logins, 1 admin, 2 appointments
 npm run seed:photos    # doctor photos
 npm run migrate        # appointment statuses, the double-booking index and ratings
 npm run dev            # API on http://localhost:5000

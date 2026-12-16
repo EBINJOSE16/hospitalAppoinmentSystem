@@ -1,4 +1,5 @@
-// Adds sample data: one doctor per department, 4 users and 2 appointments.
+// Adds sample data: one doctor per department, 4 users, 2 doctor logins,
+// 1 normal admin and 2 appointments.
 // Usage (from the backend folder): npm run seed:sample
 // Safe to run more than once: records that already exist are skipped.
 
@@ -47,6 +48,10 @@ const doctorUsers = [
   { fullname: "Rahul Varma", email: "rahul.varma@hospital.local", doctorName: "Rahul Varma" },
   { fullname: "Vivek Iyer", email: "vivek.iyer@hospital.local", doctorName: "Vivek Iyer" },
 ];
+
+// A normal admin (not the super admin): manages the panel, but making new admins
+// needs the super admin's approval.
+const adminUsers = [{ fullname: "Priya Menon", email: "priya.admin@hospital.local" }];
 
 // Uses dates a few days from today so they show as upcoming.
 function daysFromNow(n) {
@@ -116,6 +121,17 @@ async function seed() {
     }
   }
   console.log(`Doctor logins: ${added} added, ${doctorUsers.length - added} already existed`);
+
+  // Normal admins
+  added = 0;
+  for (const u of adminUsers) {
+    const exists = await User.findOne({ email: u.email });
+    if (!exists) {
+      await User.create({ ...u, password: SAMPLE_USER_PASSWORD, role: "admin" });
+      added++;
+    }
+  }
+  console.log(`Admins: ${added} added, ${adminUsers.length - added} already existed`);
 
   // Appointments
   added = 0;
