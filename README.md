@@ -7,7 +7,7 @@ and book. Doctors manage their own schedule, leave and visits. Admins run the ho
 
 ## Live demo
 
-**https://YOUR-APP.onrender.com** · runs on Render's free plan, so the first visit after a quiet spell can take about a minute to wake up.
+**[healthcare-hospital-kotd.onrender.com](https://healthcare-hospital-kotd.onrender.com)** · runs on Render's free plan, so the first visit after a quiet spell can take about a minute to wake up.
 
 ![Home page](docs/screenshots/home.jpg)
 
