@@ -18,7 +18,7 @@ Log in at **http://localhost:5173/login** once the app is running (see [Run it l
 | **Super Admin** | admin@hospital.local | `LKGY-bPHasd7` | Admin Panel: users, doctors, admins, approvals, appointments, reviews |
 | **Admin** | priya.admin@hospital.local | `G4gsUAxxSQo6` | Admin Panel; making someone an admin sends a request to the Super Admin |
 | **Doctor · Admin** | rahul.varma@hospital.local | `G4gsUAxxSQo6` | Both **My Schedule** and **Admin Panel** (Dr. Rahul Varma, Cardiology) |
-| **Doctor** | vivek.iyer@hospital.local | `G4gsUAxxSQo6` | My Schedule (Dr. Vivek Iyer, Pediatrics) |
+| **Doctor · Admin** | vivek.iyer@hospital.local | `G4gsUAxxSQo6` | Both **My Schedule** and **Admin Panel** (Dr. Vivek Iyer, Pediatrics) |
 | **Doctor** | arjun.menon@hospital.local | `G4gsUAxxSQo6` | My Schedule (Dr. Arjun Menon, General Medicine) |
 | **Patient** | rohan@example.com | `G4gsUAxxSQo6` | Has an appointment with Dr. Rahul Varma |
 | **Patient** | aisha@example.com | `G4gsUAxxSQo6` | Has an appointment with Dr. Vivek Iyer |
@@ -116,8 +116,8 @@ npm run migrate        # appointment statuses, the double-booking index and rati
 npm run dev            # API on http://localhost:5000
 ```
 
-In a new seed, Dr. Rahul Varma is a plain doctor. To make him a **Doctor · Admin**, log in as the super admin,
-open **Admin Panel → Doctors**, set his role to **Admin** and keep **"Keep as doctor too"** on.
+In a new seed, Dr. Rahul Varma and Dr. Vivek Iyer are plain doctors. To make one a **Doctor · Admin**, log in as the super admin,
+open **Admin Panel → Doctors**, set their role to **Admin** and keep **"Keep as doctor too"** on.
 
 ### 2. Frontend
 
